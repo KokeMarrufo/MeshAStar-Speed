@@ -214,3 +214,25 @@ so it sits next to them. The upstream folders are not changed. Analysis scripts 
 
 All four use only the Python standard library. Related scripts: scripts/phase2_validate.py, scripts/phase2_counts.py,
 scripts/phase2_plots.py (needs .venv for matplotlib).
+
+## 8. Phase 3 additions: the Python prototype (Student, 2026-11-06)
+
+New files next to the upstream ones in tools/Search Visualization/ (Py_LBA.py, Py_Mesh.py, visualize.py and
+tools/common/ are not changed). All new planner files use only the standard library.
+
+| File | What it does |
+|---|---|
+| speed4d_io.py | Readers with the DESIGN.md 2.6 contract: map (same characters and header rule as src/KC_searching.cpp:24-113), control set for any K, mesh info. Every violation raises SpeedFileError; the CLI exits with code 2. |
+| search4d_core.py | Shared parts: float32 rounding f32(), a heap with the exact element moves of libc++ std::priority_queue, Node, SearchTree (OPEN, CLOSED as a set of keys layer x H x W + i x W + j), the A* loop (copy of include/KC_astar.hpp), counters (DESIGN.md 6.2, 6.3), path rebuild. |
+| Py_LBA4D.py | run_lba (upstream successor loop, src/KC_search_params.cpp:107-143) and run_lba_strong (DESIGN.md 7.6). |
+| Py_Mesh4D.py | run_mesh: the C++ MeshGraphParams logic (direct jump, table rows, mesh_should_prune, Definition 7 heuristic with the 1e9 rule, w times the whole h). |
+| run4d.py | CLI, one JSON line per planner. |
+| path_check4d.py | Independent path validator (T8): continuity with speed, speed rule, collision-free, goal set, cost sum. |
+
+Why the prototype copies the C++ code and not the upstream Python: the upstream Py_Mesh.py is a simpler variant.
+Its heuristic ignores CLOSED (only blocked endpoints are left out), it has no direct jump, it prunes the popped
+node (after closing it) instead of the successor, and it relaxes g with a dictionary. Py_LBA.py checks the end
+cell before the trace and also relaxes g. Both use Python's heapq, which breaks ties differently from libc++.
+The DESIGN.md 4.1 proof is about the C++ code, and Phase 4 extends the C++ code, so the prototype follows the
+C++ code line by line. The upstream Python planners are still used as an independent cost check
+(results/phase3_k1_equivalence.csv, columns upy_*).

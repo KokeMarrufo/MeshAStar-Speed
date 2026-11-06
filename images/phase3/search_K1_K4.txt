@@ -1,0 +1,5 @@
+command: .venv/bin/python scripts/phase3_visualize.py
+K = 1, LBA*: cost 61.259, 13 prims, expansions 3085, checked cells 644124; speed levels along the path: 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+K = 1, MeshA*: cost 61.259, 13 prims, expansions 14357, checked cells 31956; speed levels along the path: 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+K = 4, LBA*: cost 35.980, 12 prims, expansions 7361, checked cells 3414552; speed levels along the path: 1 2 3 4 4 4 4 4 4 4 4 4 4
+K = 4, MeshA*: cost 35.980, 12 prims, expansions 28094, checked cells 62350; speed levels along the path: 1 2 3 4 4 4 4 4 4 4 4 4 4

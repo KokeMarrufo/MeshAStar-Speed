@@ -1,15 +1,15 @@
 # STATUS
 
-Current phase: Phase 3 (Python prototype, 4D LBA* and MeshA*)
-Current owner: Student (Phase 3; review_3 required changes 1, 2 and 4 answered in DESIGN.md, see FEEDBACK_LOG.md)
+Current phase: Phase 4 (C++ port)
+Current owner: Student (Phase 4; review_4 changes 1 to 3 done before coding, 4 and 5 planned for the Phase 4 gate, see FEEDBACK_LOG.md)
 Open high-severity bugs: none
-Latest Professor score: 67/100 projected (review_3.md, Phase 2 ACCEPTED)
+Latest Professor score: 74/100 projected (review_4.md, Phase 3 ACCEPTED)
 
 ## Phase checklist
 - [x] Phase 0: Setup (gate passed 2026-11-06, review round 1) (clone, build, original example, small benchmark slice, results/baseline_2d.csv, results/env.txt)
 - [x] Phase 1: Recon and design (docs/RECON.md, docs/DESIGN.md) (gate passed 2026-11-06)
 - [x] Phase 2: Primitives (speed-aware control sets and mesh info, K = 1 to 4) (gate passed 2026-11-06)
-- [ ] Phase 3: Python prototype (4D LBA* and MeshA*)
+- [x] Phase 3: Python prototype (4D LBA* and MeshA*) (gate passed 2026-11-06: Tester SIGN-OFF, Professor ACCEPTED, review round 1)
 - [ ] Phase 4: C++ port
 - [ ] Phase 5: Experiments
 - [ ] Phase 6: Improvement iterations (3 to 6)
@@ -26,6 +26,8 @@ Latest Professor score: 67/100 projected (review_3.md, Phase 2 ACCEPTED)
 - Phase 2, Tester: SIGN-OFF (2026-11-06). Fresh build_all.py in a scratch copy (also with PYTHONHASHSEED=999): all 22 data files byte-identical to the repo and to the sha256 column of results/phase2_counts.csv; counts CSV, counts_vs_phase1 and validator output identical; all 9 plots identical; requirements.txt installs in a fresh venv. K = 1 files equal the base files; upstream run.py rebuilds base and add mesh files; upstream files unchanged (git diff). Independent checker (tests/phase2_reader.py, own parser, Menger curvature, own mesh numbering) finds 0 problems in all 11 sets: speed step, turning rule (closest geometry 2.4% from the threshold in the main sets, 0.06% in speed_K4_step0.5), exact cost, IDs, headings, traces, no missing copy, every transition row and Finals row recomputed. Suite 61/61 pass (41 + 20 Phase 2). B-005, B-006, B-007 closed. New: B-009 Low (K = 1 reader rule wording, stale DESIGN lines), B-010 Low (plot title and legend clipped or overlapping). Open: B-008 Low.
 - Phase 2, Professor: ACCEPTED (review_3.md, review round 1, projected 67/100). Gate passed 2026-11-06. 4.1 proof accepted with fixes; required changes answered in DESIGN.md (FEEDBACK_LOG.md).
 - Phase 2, Tester: final recheck OK (2026-11-06). B-009 and B-010 closed (reader rule per file, number_configurations.py rejects both bad files, validator C0; all 10 PNGs correct and byte-identical on regeneration). Fresh rebuild: all 22 files match phase2_counts.csv sha256; new speed_K4_changeL6.5 (2768 primitives, b = 43.25, 3384 configs) passes my independent checker with 0 problems; closest_turning_margin_pct agrees with my estimate (2.39 vs 2.39, 0.40 vs 0.39, 0.045 vs 0.056, 3.44 vs 3.44; x1.5 is the documented exact tie, kept by both estimators). Suite 61/61 OK, em dash grep clean. T19 reader reject tests listed in BUGS.md as open for the Phase 3 gate.
+- Phase 3, Tester: SIGN-OFF (2026-11-06). Own tests (tests/tester4d_lib.py: own map reader, path checker, 4D Dijkstra, generator seed 8704). T7 (tests/run_t7.py, 6 workers, 1594 s wall): 232 instances per K (112 crops, 120 short paper), 0 timeouts, MeshA* = LBA* = LBA*-strong cost at w = 1, h-scale 0.99 on all, same solved flags; own Dijkstra agrees on 28 crops per K; 4395 paths valid with my checker; w = 1.1, 2, 5 and h-scale 1.0 bound holds (h-scale 1.0, w = 1: 0 of 270 non-optimal); paper cost never grows with K. K = 1 equals results/baseline_2d.csv (cost, expansions, checked cells, primitive sequence) on 30 (instance, w) rows and my own ./mesh_astar runs; libc++ heap copy pops in the same order as real libc++ on 120000 ops with ties. Unsolvable (walled goal, start pocket, blocked goal, wall split, K = 2 and 3 included): no path from all planners, each closing exactly the reachable states counted by my search. path_check4d.py rejects 15 kinds of broken paths. T19 5/5 rejected, exit 2. Suite 104 tests OK (1 skip: T7b waits for Phase 4 C++), 138 s; em dash grep clean. No new bugs. Open: B-008 Low.
+- Phase 3, Professor: ACCEPTED (review_4.md, review round 1, projected 74/100). Gate passed 2026-11-06. Required changes 1 to 3 done before Phase 4 coding (FEEDBACK_LOG.md).
 
 ## Phase evidence
 (Student pastes real command output here, per phase.)
@@ -333,4 +335,134 @@ $ .venv/bin/python scripts/phase2_plots.py      (counts_vs_K.png now has a Final
 ```
 Note for the Tester: tests/test_phase2_primitives.py SWEEPS still lists speed_K4_changeL5 (now skipped because the
 files are gone) and does not list speed_K4_changeL6.5 (4, 0.25, 1.0, 6.5).
+
+### Phase 3: Python prototype (Student, 2026-11-06)
+
+Files (all new; upstream Py_LBA.py, Py_Mesh.py, visualize.py, tools/common/, src/, include/ unchanged, `git status` shows only new files):
+tools/Search Visualization/speed4d_io.py (readers, DESIGN.md 2.6 contract), search4d_core.py (float32, libc++ heap, A* loop,
+counters), Py_LBA4D.py (LBA*, LBA*-strong), Py_Mesh4D.py (MeshA*), run4d.py (CLI), path_check4d.py (path validator);
+scripts/phase3_k1_equivalence.py, scripts/phase3_selfcheck.py, scripts/phase3_visualize.py; results/phase3_*; images/phase3/.
+Planners and readers use only the standard library (run with /usr/bin/python3 or .venv/bin/python); the equivalence script
+(upstream Py_LBA/Py_Mesh need numpy) and the plot need .venv/bin/python. Design notes: DESIGN.md 13, RECON.md 8.
+
+#### How to run
+```
+$ .venv/bin/python "tools/Search Visualization/run4d.py" --map maps/AR0304SR.map --speeds 4 --start "340 151 3 1" --goal "350 152 15 0" --planner all --h-scale 0.99 --no-path
+{"K": 4, "checked_cells": 10984395, "cost": 24.085067749023438, "expansions": 21349, ..., "planner": "lba", "solved": 1, "status": "solved", ...}
+{"K": 4, "checked_cells": 3988867, "cost": 24.085067749023438, "expansions": 21349, ..., "planner": "lba_strong", ...}
+{"K": 4, "checked_cells": 190611, "cost": 24.085067749023438, "expansions": 87856, "finals_entries_scanned": 2407935, ..., "planner": "mesh", ...}
+(about 12 s wall for the three planners)
+$ ... run4d.py ... > out.jsonl; .venv/bin/python "tools/Search Visualization/path_check4d.py" out.jsonl
+checked 3 paths, invalid 0
+```
+One JSON line per planner: status (solved / no_path / timeout), solved, cost (float32 g, like C++), cost_f64, path_prims, path
+(primitive ID with from/to states (i, j, theta, v) and cost), and the counters of DESIGN.md 6.2 / 6.3 (expansions, checked_cells,
+generated_nodes, peak_open_size, closed_count[_initial/_noninitial], heuristic_calls_initial/_noninitial, finals_entries_scanned,
+finals_entries_invalid, direct_jumps, direct_jump_cells_checked, plus extra prune_/jump_finals_scanned, pruned_successors).
+Without --speeds: 2D mode (3-integer states, file must have no header). Bad file or argument: message on stderr, exit 2.
+Flags: --weight w, --h-scale x, --time-limit S (wall seconds), --prim / --mesh (default data/speed_K{K}_*).
+
+#### K = 1 equivalence (results/phase3_k1_equivalence_summary.txt, .csv, raw log results/phase3_k1_equivalence_run.log)
+```
+$ .venv/bin/python scripts/phase3_k1_equivalence.py      (stopped early on a time budget, 79 of 80 rows complete)
+lba vs C++ LBA*: rows 79, solved equal 79, cost equal (6 digits) 79, expansions equal 79, checked cells equal 79, path equal 79, 2D mode identical 55 of 55 run
+  upstream Python (Py_LBA, w = 1): rows 22, solved and cost (rel 1e-5) equal 22
+lba_strong vs C++ LBA*: rows 79, ... expansions equal 79, checked cells <= LBA* 79, path equal 79
+mesh vs C++ MeshA*: rows 79, solved equal 79, cost equal (6 digits) 79, expansions equal 79, checked cells equal 79, path equal 79, 2D mode identical 55 of 55 run
+  upstream Python (Py_Mesh, w = 1): rows 22, solved and cost (rel 1e-5) equal 22
+```
+Instances: the rows of results/baseline_2d.csv (Phase 0, seed 8700), w = 1 and 2, with --speeds 1, start speed 1, goal speed any.
+Limit, stated honestly: the full run took about 100 minutes and was stopped during its last row, ht_0_hightown 4179 at w = 2
+(upstream unsolved, C++ LBA* 573922 expansions), so 79 of 80 rows are compared. The 2D-mode repeat (check B) ran only on rows with
+C++ LBA* expansions <= 100000 (55 rows), and the upstream Python planners only at w = 1 on rows with <= 70000 (22 rows, they are slow).
+The prototype reproduces the C++ counters exactly because it copies the libc++ heap moves and float32 rounding (DESIGN.md 13).
+Largest row: AR0304SR 3438 (unsolved, C++ MeshA* 6809367 expansions), Python MeshA* 142 s.
+
+#### Self-check, T7 style (results/phase3_selfcheck_summary.txt, .csv, instances in results/phase3_selfcheck_instances.csv)
+```
+$ .venv/bin/python scripts/phase3_selfcheck.py --workers 4 --per-kind 15       (seed 8710, 257 s wall)
+K = 1: w = 1, h-scale 0.99: LBA* = LBA*-strong = MeshA* cost 24 / 24 solved; same solved flag 32 / 32; w > 1 bound 30 / 30; rings 2 / 2 unsolved; invalid paths 0
+K = 2: equal 25 / 25; same flag 32 / 32; w > 1 bound 35 / 35; rings 2 / 2; invalid paths 0
+K = 3: equal 25 / 25; same flag 32 / 32; w > 1 bound 45 / 45; rings 2 / 2; invalid paths 0
+K = 4: equal 27 / 27; same flag 32 / 32; w > 1 bound 45 / 45; rings 2 / 2; invalid paths 0
+```
+Per K: 15 crops (64 x 64 of the 4 paper maps), 15 short paper instances (scen distance <= 30, upstream-solved only), 2 rings.
+Bound checked: cost <= w C* (h-scale 0.99) and <= 1.00672 w C* (h-scale 1.0), C* = w = 1, h-scale 0.99 cost, tolerance 1e-5.
+Finding: at h-scale 1.0 (the paper's h), 2 of 48 K = 1 runs are NOT optimal: Moscow_0_512, start 112 417 1 1, goal 123 402 6,
+LBA* and MeshA* both 36.8924 against 36.8393 (Dijkstra and h-scale 0.99 agree), ratio 1.001443, inside the proved 1.00672
+(results/phase3_hscale_case.txt). This is the 1.4 caveat seen on a real instance (DESIGN said "expected 0"). Both planners return
+the same non-optimal cost, so RQ1 equality still held here; at K = 2, 3, 4 all h-scale 1.0 costs were equal to C*.
+Weak spot: the walled-goal ring at K = 2 and K = 3 ended after 2 to 5 expansions (the start faces the map edge and no primitive fits),
+so it tests little; K = 1 and K = 4 rings searched the whole region (LBA* 12681 / 47511, MeshA* 83552 / 316172 expansions).
+A first self-check run that also drew upstream-unsolved paper instances did not finish in 30 minutes with 4 workers and was stopped
+(FEEDBACK_LOG.md); the rerun above uses upstream-solved paper instances and a 120 s limit per run (0 timeouts).
+
+#### Runtime per instance for sizing T7 (search time, s, w = 1, h-scale 0.99, crop + paper, 4 parallel workers; median / mean / max)
+Rule (DESIGN.md 13 item 5): Python runtimes are never reported as results. This table is only for sizing test runs.
+| K | LBA* | LBA*-strong | MeshA* |
+|---|---|---|---|
+| 1 | 0.029 / 0.185 / 2.112 | 0.030 / 0.172 / 1.782 | 0.028 / 0.193 / 2.385 |
+| 2 | 0.123 / 0.739 / 6.708 | 0.104 / 0.613 / 5.508 | 0.066 / 0.585 / 7.269 |
+| 3 | 0.735 / 2.507 / 17.084 | 0.608 / 2.031 / 13.597 | 0.422 / 1.612 / 11.648 |
+| 4 | 1.817 / 3.286 / 19.469 | 1.320 / 2.644 / 16.106 | 1.011 / 1.847 / 11.466 |
+
+For the 200-per-K T7: with the means above, three planners at one h-scale cost about 0.55 s (K = 1) to 7.8 s (K = 4) per
+instance, so 200 K = 4 instances at h-scale 0.99 and 1.0 are roughly 200 x 2 x 7.8 s = 52 minutes on one process (about 13 minutes
+with 4 workers). Unsolvable instances on full paper maps are the danger: they search the whole map (AR0304SR 3438 at K = 1 took
+142 s for MeshA* alone and grows with K). Give the Python runs --time-limit and count timeouts, or use crops for unsolvable cases.
+
+#### Reader contract (T19 cases, my own quick run through run4d.py, not the Tester's T19)
+(a) K = 2 file without one `cost is:` line, (b) base file with one `goal speed:` line added, (c) K = 2 file with --speeds 3,
+(d) header file without --speeds, (e) K = 2 mesh file without one initial configuration line, plus a 3-integer start with --speeds 2
+and goal speed 3 with K = 2: all exit 2 with a message, for example
+`error: ...: expected exactly 32 initial configuration lines (one per abstract heading 0..31, K = 2), found 31`.
+All 14 real files (base, add, speed_K1..4, 7 sweeps) load without error.
+
+#### Visualization
+`.venv/bin/python scripts/phase3_visualize.py` -> images/phase3/search_K1_K4.png (numbers in images/phase3/search_K1_K4.txt):
+upstream demo instance (Berlin_2_256 crop), K = 1 cost 61.259 and K = 4 cost 35.980 for both planners; the K = 4 path speeds up
+1, 2, 3, 4 and stays at 4; LBA* checks 3414552 cells against MeshA* 62350 at K = 4.
+
+#### Tests and em dash check
+```
+$ /usr/bin/python3 -m unittest discover -s tests
+Ran 61 tests in 21.540s
+OK
+$ grep -rn $'\xe2\x80\x94' docs/ results/ scripts/ tools/ CLAUDE.md
+(no output)
+```
+
+#### For the Tester: please attack
+1. The libc++ heap copy (search4d_core.LibcxxHeap) and the float32 order: they are why counters match C++; T7b can now compare
+   expansions (DESIGN.md 13). Phase 4 must use the same h_L order.
+2. MeshA* details copied from C++: direct jump counts speed copies as separate endpoints; closing happens after successor generation;
+   the start node is never pruned. A reading mistake here would still give equal costs but different counters in Phase 4.
+3. Reader extra checks (DESIGN.md 13 item 3) and T19 against speed4d_io.py; also odd inputs: blocked start cell (accepted, like C++),
+   start equal to goal, goal speed fixed and unreachable.
+4. LBA*-strong grouping by id mod 1000 (it raises an error if two copies have different traces).
+5. path_check4d.py on hand-broken paths (it is meant for T8).
+
+#### Phase 3 closing step (review_4 answers), Student, 2026-11-06
+```
+$ .venv/bin/python scripts/phase3_k1_equivalence.py --run-limit 600 --budget 1800     (resume: only the 80th row ran, 156.7 s)
+(instance, weight) pairs in the csv: 80 of 80
+lba vs C++ LBA*: rows 80, timeouts 0, max time / limit 0.092; compared 80: solved equal 80, cost equal (6 digits) 80, expansions equal 80, checked cells equal 80, path equal 80, 2D mode identical 55 of 55 run
+mesh vs C++ MeshA*: rows 80, timeouts 0, max time / limit 0.080; compared 80: ... all 80 equal
+$ .venv/bin/python scripts/phase3_selfcheck.py --workers 4 --per-kind 15     (resume: all 128 instances already in the csv, csv unchanged)
+K = 4: max search time / limit 0.162   (K = 1..3: 0.020, 0.062, 0.145)
+$ .venv/bin/python scripts/phase3_profile.py      (results/phase3_profile.txt)
+=== K = 4, mesh: ... total profiled time 4.275 s; heuristic (Py_Mesh4D.py:68) 61.7% of total
+=== K = 4, lba: ... total profiled time 6.970 s; expand 82.2%, push 26.5%, pop_best 17.3%
+$ /usr/bin/python3 "tools/Search Visualization/run4d.py" --map maps/AR0304SR.map --speeds 1 --start "340 151 3 1" --goal "350 152 15 0" --weight 0.5
+error: --weight must be >= 1 (DESIGN.md 4.1 needs w >= 1) and --h-scale must be in [0, 1]      (exit 2)
+```
+The 80th row (ht_0_hightown 4179, w = 2, upstream unsolved) finished inside its 600 s limit and matches C++ in every field,
+so the K = 1 equivalence is now complete (80 of 80). "max time / limit" counts only rows run with a limit (the 79 older rows
+ran without one, column time_limit_s = none). Both comparison scripts now have a per-run limit, a total budget, incremental
+output and resume (a 0.3 s / 15 s test on a scratch file showed timeouts, the budget stop and resume working).
+DESIGN.md: stale text fixed (7.5, 10.1 T7 and T7b, 1.4, 11), RQ1 reporting pre-registered (7.5), section 13 items 5 to 8
+(Python runtimes rule, profile, w >= 1, proof contract mapping with the Python column), "Oral exam notes, Phase 3".
+images/phase3/search_K1_K4.png regenerated with clearer magenta markers. Asked the Tester (FEEDBACK_LOG.md) to add the same
+runtime hygiene to tests/run_t7.py and to keep slow tests behind a flag.
+Phase 4 next: C++ port following DESIGN 6, 9, 13; fill the C++ column of the contract table; LazyLBA* in T7.
 

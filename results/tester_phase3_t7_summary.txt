@@ -1,0 +1,5 @@
+Tester T7 run (tests/run_t7.py), seed 8704, workers 6, time limit 120 s per planner, wall 1594 s
+K = 1: instances 232, timed out or error 0 [], counted 232, solved (MeshA*) 197
+K = 2: instances 232, timed out or error 0 [], counted 232, solved (MeshA*) 204
+K = 3: instances 232, timed out or error 0 [], counted 232, solved (MeshA*) 195
+K = 4: instances 232, timed out or error 0 [], counted 232, solved (MeshA*) 194

@@ -22,6 +22,8 @@ The student may get an oral exam: every choice must be explainable. No black box
 5. Fixed seeds. Record them in results/ alongside the data.
 6. Do NOT git commit, push, or tag. The user makes all commits and tags (phase-0 ... phase-9) themselves. Leave changes uncommitted.
 7. Keep upstream credit and the MIT license (LICENSE.txt).
+8. Python runtimes are never results. Timing numbers for RQ2 and RQ3 come only from the C++ build.
+9. Every long run needs a per-run time limit, a total time budget, incremental output and resume. No unbounded runs.
 
 ## Environment
 macOS (Apple Silicon), g++ is Apple clang, Python 3.9.6 (/usr/bin/python3). No cmake, no pandoc yet.

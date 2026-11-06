@@ -1,0 +1,13 @@
+Phase 3 K = 1 equivalence, 2026-11-06
+command: .venv/bin/python scripts/phase3_k1_equivalence.py --upstream-max-exp 70000 --mode2d-max-exp 100000 --run-limit 600 --budget 1800
+instances: rows of results/baseline_2d.csv (seed 8700, see results/baseline_2d_meta.txt)
+resume: rows already in the csv are kept and skipped; rows with time_limit_s = none come from the first run (no limit, stopped by hand after about 100 minutes, raw log results/phase3_k1_equivalence_run.log)
+this invocation: 156.7 s wall
+(instance, weight) pairs in the csv: 80 of 80
+budget not reached
+
+lba vs C++ LBA*: rows 80, timeouts 0, max time / limit 0.092; compared 80: solved equal 80, cost equal (6 digits) 80, expansions equal 80, checked cells equal 80, path equal 80, 2D mode identical 55 of 55 run
+  upstream Python (Py_LBA, w = 1): rows 22, timeouts 0, solved and cost (rel 1e-5) equal 22
+lba_strong vs C++ LBA*: rows 80, timeouts 0, max time / limit 0.088; compared 80: solved equal 80, cost equal (6 digits) 80, expansions equal 80, checked cells <= LBA* 80, path equal 80, 2D mode identical 55 of 55 run
+mesh vs C++ MeshA*: rows 80, timeouts 0, max time / limit 0.080; compared 80: solved equal 80, cost equal (6 digits) 80, expansions equal 80, checked cells equal 80, path equal 80, 2D mode identical 55 of 55 run
+  upstream Python (Py_Mesh, w = 1): rows 22, timeouts 0, solved and cost (rel 1e-5) equal 22

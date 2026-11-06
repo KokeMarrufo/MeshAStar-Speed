@@ -1,0 +1,91 @@
+Phase 3 cProfile of the Python prototype (review_4 change 3)
+command: .venv/bin/python scripts/phase3_profile.py
+instance: maps/AR0304SR.map, start (340, 151, 3, 1), goal (350, 152, 15, 0) (goal speed 0 = any), w = 1, h-scale 0.99
+Times are with the profiler on (slower than normal). For locating hot spots only; never a result.
+
+=== K = 1, lba: cost 25.317420959472656, expansions 1971, checked cells 444458, finals_entries_scanned 0; total profiled time 0.255 s
+  cumulative    0.225 s =  88.4% of total,      1970 calls: expand (Py_LBA4D.py:66)
+  cumulative    0.066 s =  25.8% of total,     43656 calls: push (search4d_core.py:230)
+  cumulative    0.036 s =  14.0% of total,    134290 calls: f32 (search4d_core.py:33)
+  cumulative    0.031 s =  12.2% of total,     43656 calls: push (search4d_core.py:72)
+  cumulative    0.026 s =  10.3% of total,      1971 calls: pop_best (search4d_core.py:237)
+  cumulative    0.022 s =   8.6% of total,      6178 calls: pop (search4d_core.py:96)
+  cumulative    0.013 s =   5.1% of total,     43656 calls: h_lattice (search4d_core.py:188)
+  cumulative    0.013 s =   5.1% of total,     49829 calls: _sift_up (search4d_core.py:78)
+  top functions by own time (tottime):
+       ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+         1970    0.106    0.000    0.225    0.000 tools/Search Visualization/Py_LBA4D.py:66(expand)
+       134290    0.023    0.000    0.036    0.000 tools/Search Visualization/search4d_core.py:33(f32)
+         6178    0.020    0.000    0.022    0.000 tools/Search Visualization/search4d_core.py:96(pop)
+        43656    0.017    0.000    0.066    0.000 tools/Search Visualization/search4d_core.py:230(push)
+        43656    0.017    0.000    0.031    0.000 tools/Search Visualization/search4d_core.py:72(push)
+    228407/139121    0.014    0.000    0.021    0.000 {built-in method builtins.len}
+        49829    0.013    0.000    0.013    0.000 tools/Search Visualization/search4d_core.py:78(_sift_up)
+        89286    0.008    0.000    0.010    0.000 tools/Search Visualization/search4d_core.py:69(__len__)
+
+=== K = 1, mesh: cost 25.317420959472656, expansions 8128, checked cells 16208, finals_entries_scanned 102805; total profiled time 0.211 s
+  cumulative    0.175 s =  82.9% of total,      8127 calls: expand (Py_Mesh4D.py:109)
+  cumulative    0.144 s =  68.0% of total,     12629 calls: push (Py_Mesh4D.py:104)
+  cumulative    0.112 s =  52.9% of total,     12629 calls: heuristic (Py_Mesh4D.py:68)
+  cumulative    0.037 s =  17.3% of total,    144017 calls: f32 (search4d_core.py:33)
+  cumulative    0.023 s =  11.0% of total,      8128 calls: pop_best (search4d_core.py:237)
+  cumulative    0.021 s =   9.9% of total,     93924 calls: h_lattice (search4d_core.py:188)
+  cumulative    0.020 s =   9.4% of total,     12630 calls: push (search4d_core.py:230)
+  cumulative    0.018 s =   8.4% of total,      8647 calls: pop (search4d_core.py:96)
+  cumulative    0.011 s =   5.3% of total,     12630 calls: push (search4d_core.py:72)
+  cumulative    0.008 s =   3.7% of total,     13147 calls: should_prune (Py_Mesh4D.py:90)
+  cumulative    0.007 s =   3.5% of total,     18425 calls: _sift_up (search4d_core.py:78)
+  top functions by own time (tottime):
+       ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        12629    0.048    0.000    0.112    0.000 tools/Search Visualization/Py_Mesh4D.py:68(heuristic)
+       144017    0.024    0.000    0.037    0.000 tools/Search Visualization/search4d_core.py:33(f32)
+       147145    0.020    0.000    0.020    0.000 tools/Search Visualization/Py_Mesh4D.py:65(is_free)
+         8647    0.016    0.000    0.018    0.000 tools/Search Visualization/search4d_core.py:96(pop)
+         8127    0.016    0.000    0.175    0.000 tools/Search Visualization/Py_Mesh4D.py:109(expand)
+        93924    0.013    0.000    0.021    0.000 tools/Search Visualization/search4d_core.py:188(h_lattice)
+        18425    0.007    0.000    0.007    0.000 tools/Search Visualization/search4d_core.py:78(_sift_up)
+       144017    0.007    0.000    0.007    0.000 {method 'pack' of '_struct.Struct' objects}
+
+=== K = 4, lba: cost 24.085067749023438, expansions 21349, checked cells 10984395, finals_entries_scanned 0; total profiled time 6.970 s
+  cumulative    5.727 s =  82.2% of total,     21348 calls: expand (Py_LBA4D.py:66)
+  cumulative    1.849 s =  26.5% of total,    949160 calls: push (search4d_core.py:230)
+  cumulative    1.203 s =  17.3% of total,     21349 calls: pop_best (search4d_core.py:237)
+  cumulative    1.095 s =  15.7% of total,    949160 calls: push (search4d_core.py:72)
+  cumulative    1.062 s =  15.2% of total,    173049 calls: pop (search4d_core.py:96)
+  cumulative    0.793 s =  11.4% of total,   2853160 calls: f32 (search4d_core.py:33)
+  cumulative    0.294 s =   4.2% of total,   1122206 calls: _sift_up (search4d_core.py:78)
+  cumulative    0.267 s =   3.8% of total,    949160 calls: h_lattice (search4d_core.py:188)
+  top functions by own time (tottime):
+       ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        21348    2.691    0.000    5.727    0.000 tools/Search Visualization/Py_LBA4D.py:66(expand)
+       173049    1.016    0.000    1.062    0.000 tools/Search Visualization/search4d_core.py:96(pop)
+       949160    0.772    0.000    1.095    0.000 tools/Search Visualization/search4d_core.py:72(push)
+      2853160    0.508    0.000    0.793    0.000 tools/Search Visualization/search4d_core.py:33(f32)
+       949160    0.366    0.000    1.849    0.000 tools/Search Visualization/search4d_core.py:230(push)
+    4961586/3041898    0.302    0.000    0.468    0.000 {built-in method builtins.len}
+      1122206    0.294    0.000    0.294    0.000 tools/Search Visualization/search4d_core.py:78(_sift_up)
+      1919688    0.166    0.000    0.225    0.000 tools/Search Visualization/search4d_core.py:69(__len__)
+
+=== K = 4, mesh: cost 24.085067749023438, expansions 87856, checked cells 190611, finals_entries_scanned 2407935; total profiled time 4.275 s
+  cumulative    3.625 s =  84.8% of total,     87855 calls: expand (Py_Mesh4D.py:109)
+  cumulative    3.058 s =  71.5% of total,    141024 calls: push (Py_Mesh4D.py:104)
+  cumulative    2.636 s =  61.7% of total,    141024 calls: heuristic (Py_Mesh4D.py:68)
+  cumulative    0.763 s =  17.9% of total,   2836693 calls: f32 (search4d_core.py:33)
+  cumulative    0.491 s =  11.5% of total,     87856 calls: pop_best (search4d_core.py:237)
+  cumulative    0.451 s =  10.5% of total,   1952956 calls: h_lattice (search4d_core.py:188)
+  cumulative    0.409 s =   9.6% of total,    103006 calls: pop (search4d_core.py:96)
+  cumulative    0.274 s =   6.4% of total,    141025 calls: push (search4d_core.py:230)
+  cumulative    0.166 s =   3.9% of total,    141025 calls: push (search4d_core.py:72)
+  cumulative    0.156 s =   3.6% of total,    168597 calls: should_prune (Py_Mesh4D.py:90)
+  cumulative    0.103 s =   2.4% of total,    218553 calls: _sift_up (search4d_core.py:78)
+  top functions by own time (tottime):
+       ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       141024    1.161    0.000    2.636    0.000 tools/Search Visualization/Py_Mesh4D.py:68(heuristic)
+      2836693    0.493    0.000    0.763    0.000 tools/Search Visualization/search4d_core.py:33(f32)
+      3129721    0.442    0.000    0.442    0.000 tools/Search Visualization/Py_Mesh4D.py:65(is_free)
+       103006    0.385    0.000    0.409    0.000 tools/Search Visualization/search4d_core.py:96(pop)
+        87855    0.291    0.000    3.625    0.000 tools/Search Visualization/Py_Mesh4D.py:109(expand)
+      1952956    0.272    0.000    0.451    0.000 tools/Search Visualization/search4d_core.py:188(h_lattice)
+      1952965    0.177    0.000    0.177    0.000 {method 'get' of 'dict' objects}
+      2836693    0.155    0.000    0.155    0.000 {method 'pack' of '_struct.Struct' objects}
+

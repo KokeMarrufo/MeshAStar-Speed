@@ -1,7 +1,8 @@
 # DESIGN: MeshA* with speed, states (i, j, theta, v)
 
 Author: Student. Phase 1, 2026-11-06. Status: accepted (review_2.md). Phase 2 (primitives and mesh files) is done;
-the Phase 2 changes are listed in section 12 and marked "(Phase 2)" where they appear. No search code is written yet.
+the Phase 2 changes are listed in section 12 and marked "(Phase 2)" where they appear. Phase 3 (Python prototype)
+added section 13; no earlier decision was changed by it.
 
 Sources: paper = media/2412.10320v2.pdf (arXiv v2 of the AAAI-26 paper, with Appendices A to D; I read the full text,
 so I did not need the ojs.aaai.org page). Code map = docs/RECON.md. AIMA = Russell and Norvig, AIMA 4th edition
@@ -66,7 +67,7 @@ What this means, precisely:
 
 Decision: two settings, each used for what it can support.
 1. Correctness claims (RQ1, test T7) use h-scale 0.99. This is the setting where "MeshA* returns the optimal cost, same as LBA*" is a theorem. Every T7 instance is also run at 1.0 and at 0 (Dijkstra, AIMA 3.4.2).
-2. Speed experiments (RQ2, RQ3, Phase 5) keep h-scale 1.0 as the default, because (a) it is the paper's heuristic, so our K = 1 numbers can be compared with the paper and with results/baseline_2d.csv (Level A and B of section 8 need bit-identical h), and (b) both planners get the same small relaxation, so the comparison is fair. The report will state the 1.00672 x C* bound (section 4.1) for these runs, and the Phase 5 data will count how often the w = 1 costs differ (expected 0).
+2. Speed experiments (RQ2, RQ3, Phase 5) keep h-scale 1.0 as the default, because (a) it is the paper's heuristic, so our K = 1 numbers can be compared with the paper and with results/baseline_2d.csv (Level A and B of section 8 need bit-identical h), and (b) both planners get the same small relaxation, so the comparison is fair. The report will state the 1.00672 x C* bound (section 4.1) for these runs; how RQ1 is reported at h-scale 1.0 is pre-registered in 7.5. (Phase 3: the earlier text said "expected 0" non-optimal runs; a real counterexample exists, results/phase3_hscale_case.txt.)
 What 0.99 would cost if made the default: a 1% weaker heuristic means somewhat more expansions for both planners, and it breaks the K = 1 identity with the 2D baseline. Phase 5 will measure the expansion difference on the T7 instances (both settings are run there anyway), so this cost is a measured number, not a guess.
 Rejected alternative: correcting the 28 straight lengths to the exact chord (for a straight line the true length is known). This would fix the data, but it changes the paper's control set and so all 2D numbers; it can be an extra Phase 6 check.
 
@@ -340,7 +341,17 @@ Labyrinth (B-002): I sample only from Tests 0 to 10142 of the w = 1 file, the co
 - Same for MeshA* vs LazyLBA*, and checked cells MeshA* / LazyLBA* (paper Figure 5).
 - Significance test: Wilcoxon signed-rank test on the paired values log t_LBA* - log t_MeshA*, two-sided, alpha = 0.05, Holm correction over the 4 x 4 x 3 = 48 (map, K, w) cells. Why Wilcoxon: the data are paired (same instance for both planners), runtimes are very skewed (Phase 0: means far above medians), so a paired t-test's normal assumption is not reasonable; Wilcoxon only uses the signs and ranks of the differences. Using log makes it a test about the ratio, which is what the paper reports. Zero differences are dropped; the normal approximation with tie correction is fine for n >= 25. scipy is not installed, so I will write it with the standard library and the Tester checks it on a textbook example (T15).
 - RQ2 trend: pre-registered in section 7.7.
-- RQ1: at w = 1, count of instances where the costs differ by more than 1e-5 relative (expected 0), and the largest difference.
+- RQ1 (pre-registered, Phase 3 update after review_4). At w = 1 the claim is split by h-scale:
+  (1) h-scale 0.99: "MeshA* and LBA* (and LBA*-strong) return the same, optimal cost" is a theorem (4.1, 5). Reported:
+      the number of instances where any two costs differ by more than 1e-5 relative (the theorem says 0; any
+      non-zero count is a bug), with Dijkstra (h-scale 0) as an independent check where it is run.
+  (2) h-scale 1.0 (the paper's h, used for the speed runs): no equality or optimality claim. Reported for every
+      (map, K) cell: (a) the fraction of instances whose cost is above C* (C* = the h-scale 0.99 cost) by more than
+      1e-5 relative, separately for LBA* and MeshA*; (b) the count of instances where LBA* and MeshA* return
+      different costs; (c) the largest ratio cost / C* over all instances, next to the proved bound 1.00672.
+      If (c) ever exceeds 1.00672 (1 + 1e-5), that is a bug, not a finding. Phase 3 already found one instance
+      above C* (K = 1, Moscow_0_512, ratio 1.001443 for both planners, results/phase3_hscale_case.txt), so
+      (a) is not expected to be 0.
 - Costs at w > 1: median cost relative to the w = 1 cost (like paper Table 2).
 - Timing noise: at most 4 parallel workers (the M3 Pro has 5 performance cores, results/env.txt); the four planners of one instance run back to back on the same worker; 5% of the runs are repeated to measure run-to-run variation.
 
@@ -418,8 +429,9 @@ How 2D mode stays safe:
 - T7 RQ1, MeshA* cost == LBA* cost at w = 1, >= 200 random instances per K (K = 1, 2, 3, 4), seed 8704.
   Instances (written to tests/data/ with the seed, so they can be rerun): 100 per K on 64 x 64 crops of the 4 paper maps (25 per map): crop corner uniform over the map, start and goal cells uniform over the free cells of the crop, theta uniform in 0..15, start speed uniform in 1..K, goal speed "any" for half of them and uniform in 1..K for the other half. Plus 100 per K that are short paper instances: scen lines of the 4 maps with scen distance <= 30 (25 per map, uniform), headings from the upstream w = 1 file, start speed uniform in 1..K, goal any speed. Unsolvable ones are kept.
   Runs: LBA*, LazyLBA*, MeshA* at h-scale 0.99 and 1.0; Dijkstra (h-scale 0) on the 100 crop instances.
-  Pass rule: (a) the solved flag is the same for all planners and settings; (b) at h-scale 0.99, for every solved instance |c_MeshA* - c_LBA*| <= 1e-5 x c_LBA*, same for LazyLBA*, and the same against Dijkstra; (c) at h-scale 1.0, any instance that breaks (b) must pass (b) at 0.99 and must be within 1.00672 x the Dijkstra or 0.99 cost (section 4.1); the count of such instances and the worst measured ratio are reported (expected 0 and 1.0). Why 1e-5: g is float32 (about 7 significant digits, relative step 6e-8); a path has at most a few hundred primitives, so two different equal-cost paths summed in float32 can differ by about 1e-5 relative in the worst case; a real difference in optimal cost is at least the difference between two primitive costs, which is far larger.
-- T7b Python prototype vs C++ (Phase 3): the 100 crop instances of T7 for every K at w = 1 and h-scale 0.99, plus the 40 Phase 0 baseline instances for K = 1. Compared fields: solved flag (must be equal), path cost (relative difference <= 1e-4, because Python sums in double and C++ in float32), and the cost of the C++ path recomputed in Python from its primitive IDs (relative <= 1e-4). Also: the Python mesh numbering gives the same configuration count and the same transition table as the mesh file used by C++ (T3). Expansions are not compared (tie-breaking differs, section 8).
+  (Phase 3, as run by the Tester: tests/run_t7.py, 232 instances per K, seed 8704, LBA*, LBA*-strong and MeshA* of the Python prototype, which has no LazyLBA*; paper instances were chosen by upstream cost <= 30, not scen distance <= 30; numbers in results/tester_phase3_t7_summary.txt. LazyLBA* joins T7 in Phase 4, in C++.)
+  Pass rule: (a) the solved flag is the same for all planners and settings; (b) at h-scale 0.99, for every solved instance |c_MeshA* - c_LBA*| <= 1e-5 x c_LBA*, same for LazyLBA*, and the same against Dijkstra; (c) at h-scale 1.0, any instance that breaks (b) must pass (b) at 0.99 and must be within 1.00672 x the Dijkstra or 0.99 cost (section 4.1); the count of such instances and the worst measured ratio are reported (no expected value: Phase 3 found a real case, ratio 1.001443, results/phase3_hscale_case.txt; the pass rule is the 1.00672 bound). Why 1e-5: g is float32 (about 7 significant digits, relative step 6e-8); a path has at most a few hundred primitives, so two different equal-cost paths summed in float32 can differ by about 1e-5 relative in the worst case; a real difference in optimal cost is at least the difference between two primitive costs, which is far larger.
+- T7b Python prototype vs C++ (Phase 3): the 100 crop instances of T7 for every K at w = 1 and h-scale 0.99, plus the 40 Phase 0 baseline instances for K = 1. Compared fields: solved flag (must be equal), path cost (relative difference <= 1e-4, because Python sums in double and C++ in float32), and the cost of the C++ path recomputed in Python from its primitive IDs (relative <= 1e-4). Also: the Python mesh numbering gives the same configuration count and the same transition table as the mesh file used by C++ (T3). (Phase 3 update: expansions, checked cells and the primitive sequence ARE compared too, exactly, because the prototype copies the libc++ heap and the float32 order, section 13 item 2; at K = 1 it matched the C++ baseline on 80 of 80 rows. Only the paper's GCC files keep the section 8 tie-breaking caveat. Plan for Phase 4 (review_4 change 4): run the expensive instances in C++ and Python only on a bounded subset with a time limit.)
 - T8 Path check (all solved T7 and T16 instances and a Phase 5 sample): from the primitive IDs, rebuild the path; the first primitive starts at the start state including the start speed; consecutive primitives connect (end state = next start state, including speed); speed changes by at most 1 per primitive; all trace cells free and inside the map; sum of costs = reported cost (relative 1e-5); the last state is in the goal set (and has the goal speed when it is fixed).
 - T9 Weighted bound: for w in {2, 5}, cost <= w x (w = 1 cost) on every instance.
 - T10 Determinism: same command twice gives identical counters.
@@ -460,7 +472,7 @@ README task on Labyrinth, start (124, 180, 4), goal (631, 742, 0):
 - w = 1: LBA*, LazyLBA* and MeshA* all cost 1267.14 (results/phase1_readme_task/w1/, run in Phase 1).
 - w = 8: LBA* and LazyLBA* 1501.56, MeshA* 1604.46 (results/phase1_readme_task/w8/, copied from res/phase0/). That is 118.5% and 126.6% of the optimum, both far below the guarantee 8 x 1267.14 = 10137.12.
 
-Plain explanation. Weighted A* only promises "at most w times the optimum" (AIMA 3.5.4). Inside that range, which path it returns depends on which nodes look best during the search, and that depends on the search graph and on h. At w = 1 both costs are within 1.00672 x C* (section 4.1), and with h-scale <= 0.99333 both are exactly optimal, so they must agree (Theorem 4). This README run uses the upstream h (h-scale 1.0), so here the equal costs are observed, not proved; T7 measures how often they differ (expected never). At w = 8 they are two different searches:
+Plain explanation. Weighted A* only promises "at most w times the optimum" (AIMA 3.5.4). Inside that range, which path it returns depends on which nodes look best during the search, and that depends on the search graph and on h. At w = 1 both costs are within 1.00672 x C* (section 4.1), and with h-scale <= 0.99333 both are exactly optimal, so they must agree (Theorem 4). This README run uses the upstream h (h-scale 1.0), so here the equal costs are observed, not proved; T7 measures how often they differ (pre-registered reporting in 7.5; Phase 3 found one instance where both were above C*, but still equal to each other). At w = 8 they are two different searches:
 - LBA* evaluates h only at the end of each primitive: f = g + 8 x d(end) / 1.
 - MeshA* evaluates h at every cell, and its h for a cell inside a primitive is the primitive's own cost plus the distance from its end (Definition 7). The code multiplies that whole value by w (src/KC_search_params.cpp:566-568), so the remaining primitive cost is also multiplied by 8. So MeshA* judges partial primitives much more greedily and drops them earlier. That is why it is faster at w > 1, and also why its paths get worse faster as w grows. The paper says the same (section "Empirical Evaluation", and Table 2: for example on Labyrinth at w = 10, LBA* 112.3% and MeshA* 128.6% of optimal).
 
@@ -530,3 +542,108 @@ No header so that the generated K = 1 file is the paper's file byte for byte; th
 
 Q5. Sweep B: what changes with b, and what if LBA*-strong is flat.
 In Sweep B the geometries and the configurations are fixed (21.25 and 3384); only the number of speed copies changes. For MeshA*, the corridor walk and its collision checks are the same (copies share their trace); what changes is the number of initial successors pushed at the end cells, the transition rows with prim_id >= 0, and the Finals length, so the heuristic work. For upstream LBA*, every copy's trace is checked again, so its work grows with b. For LBA*-strong, the trace of a geometry is checked once, so only the heap work for the copies grows. If LBA*-strong's runtime is flat across Sweep B, then the copies cost almost nothing for a careful lattice planner, and any MeshA* speedup trend across Sweep B against upstream LBA* comes from upstream LBA*'s repeated trace checks, not from the mesh idea. That would be an important, honest finding for RQ2.
+
+## 13. Phase 3 notes: what the Python prototype fixed or added (Student, 2026-11-06)
+
+1. Float32 order of the lattice heuristic (new detail, needed by Phase 4). The design says h_L = x d / s_K but did
+   not fix the float32 evaluation order. The prototype uses d = sqrtf((float) dist_sq), then h_L = (x * d) / s_K with
+   every step in float32, then f = g + w * h (float32). With x = 1 and K = 1 this is exactly the upstream sqrtf value.
+   The Phase 4 C++ code must use the same order, so that T7b can compare counters and not only costs.
+2. Counters can be compared with C++, not only costs (change to T7b). Section 8 says expansions differ because of
+   tie-breaking in the heap. The prototype copies the libc++ heap moves (push_heap: sift up; pop_heap: Floyd sift
+   down, then sift up) and the float32 rounding, and with K = 1 it reproduces the Phase 0 C++ baseline exactly:
+   same expansions, same checked cells and the same primitive sequence (results/phase3_k1_equivalence_summary.txt).
+   So T7b can also compare expansions and checked cells between Python and the Phase 4 C++ binary (both built with
+   libc++). It still cannot compare with the paper's GCC files (section 8 stays true for those).
+3. Reader checks beyond the 2.6 contract (all stop with an error, none fills in a default): speed values must be
+   strictly increasing (so s_K is the top speed, which the heuristic proof uses); every collision trace starts at
+   (0, 0), ends at the goal shift and is a chain of 8-neighbour cells (P6); no two primitives share a key
+   (a, di, dj, a') (P3); every Finals row of a non-initial configuration matches its primitive (end heading, step k,
+   remaining shift); every transition row with prim_id >= 0 leads to the initial configuration of that primitive's
+   end heading, and prim_id = -1 never leads to an initial one. All 14 data files pass.
+4. Scope of the prototype: LBA*, LBA*-strong and MeshA* only; no LazyLBA* (not needed for T7b, which compares with
+   C++). Time limit in Python is wall time (`--time-limit`), the C++ one stays CPU time (7.4). Goal tolerance is
+   R = 0, A = 0 only (the setting of section 4.1).
+5. Python runtimes are never reported as results (review_4). They are used only to size test runs. In pure Python one
+   heap push, one f32() call and one cell check cost about the same, while in C++ the heap and float math are cheap
+   compared with memory access, so a Python time ratio says nothing about the C++ ratio. Counters (expansions,
+   checked cells, finals_entries_scanned) do not depend on the language and may be discussed.
+6. Profile (results/phase3_profile.txt, scripts/phase3_profile.py; AR0304SR, start 340 151 3 1, goal 350 152 15 any,
+   w = 1, h-scale 0.99). Python is about 49 times slower than C++ on the slowest K = 1 row (AR0304SR 3438: Python MeshA*
+   142.2 s, C++ 2.90 s): a constant factor of pure Python, not a complexity bug. At K = 4 MeshA* spends 61.7% of its
+   profiled time inside heuristic(), the Finals scan (the Professor measured 64% on his own run); LBA* spends most of
+   its time in the trace loop of expand() and about 30% in the heap (push and pop_best). This is an RQ2 hypothesis
+   for the Phase 4 C++ counter heuristic_time_s and an input for Phase 6 (group copies in Finals), not a result.
+   The prototype must not be sped up in a way that changes the float32 order or the heap order.
+7. Weight. The 4.1 bound needs w >= 1, so run4d.py refuses --weight below 1 (exit 2); Dijkstra is --h-scale 0. The
+   Phase 4 C++ CLI must refuse w < 1 in 4D mode too (2D mode keeps the upstream behaviour).
+8. Proof contract mapping (review_4 change 5). Python column filled now; the C++ column is filled in Phase 4 and the
+   Tester re-checks every row on both.
+
+| # | Contract item (4.1) | Python (Phase 3) | C++ (Phase 4) |
+|---|---|---|---|
+| 1 | No dynamic rule on initial cells | Py_Mesh4D.py:70-72 (initial cell: w h_L only); :94-95 (should_prune never prunes an open initial cell) | to fill |
+| 2 | Dynamic rules only remove blocked or closed endpoints | Py_Mesh4D.py:80-83 (1e9 rule), :100 (prune), :120 (jump count): all "is_free and not in closed" | to fill |
+| 3 | OPEN loses nodes only by pop | search4d_core.py:72-121 (LibcxxHeap: push and pop only), :239-247 (pop_best drops closed duplicates) | to fill |
+| 4 | No reopening, CLOSED only grows | search4d_core.py:249-250 (close: set.add only; nothing removes) | to fill |
+| 5 | Goal test at pop, initial cells only, R = 0 | search4d_core.py:280 (test right after pop); Py_Mesh4D.py:158-162; Py_LBA4D.py:30-31; is_goal_heading :207 | to fill |
+| 6 | Corridor g = g of start cell; jump adds full primitive cost | Py_Mesh4D.py:62 (rows with prim -1 cost 0.0), :142 (jump: g + cost32 of the primitive), :154 | to fill |
+| 7 | Same h_L = x d / s_K for LBA* and MeshA* initial cells | search4d_core.py:188 (h_lattice); used by Py_LBA4D.py:90, :162 and Py_Mesh4D.py:72, :166 | to fill |
+
+## Oral exam notes, Phase 3 (answers to review_4.md questions, in my own words)
+
+Q1. astar() in search4d_core.py.
+Each loop pass counts one step, pops the best node whose state is not closed, tests the goal, generates the
+successors, pushes them, and only then closes the popped node. Goal test at pop, not at push: when a goal state is
+first generated its g may not be the best yet; A* only promises the bound for the node with the smallest f, which is
+the one it pops (with a consistent h, the first pop of a state has its best g). Testing at push could return the first,
+more expensive path that touches the goal. Closing after the successors is a copy of the C++ StepAstar order; it
+matters for the counters (during successor generation the current node is not yet closed, so the heuristic and the
+pruning see the same CLOSED as in C++), not for the cost. pop_best throws away every popped node whose state is already
+closed (a duplicate pushed earlier with a worse or equal g) and returns the next one; nothing is ever reopened. These
+lines satisfy contract items 3 (nodes leave OPEN only by pop), 4 (no reopening, CLOSED only grows) and 5 (goal test at
+pop).
+
+Q2. Why the libc++ heap and float32 matter for expansions but not for costs.
+With h-scale <= 0.99333 every correct A* run returns the optimal cost, whatever order it uses among nodes with equal
+f. But which of the equal-f nodes is popped first decides which states get expanded, so the expansion count, the
+checked cells and even the returned path can change. Schematic example (a made-up graph, not our control set): the
+goal can be reached by A -> B -> G or by A -> C -> G, both with cost 2, and B and C get the same f. A heap that pops B
+first returns the path through B and may never expand C; one that pops C first returns the path through C. Same cost,
+different path, different expansion count. To get the same counters as C++ I
+must break ties the same way: same f values (so float32, the C++ type) and the same heap moves (libc++ push = sift up;
+pop = move the hole from the root down to a leaf by always taking the better child, put the last element into the
+hole, sift it up). Double rounding: a double has 53 bits, a float 24. For +, -, *, / and sqrt of float32 inputs, the
+exact result rounded to double and then to float equals the exact result rounded to float directly, because
+53 >= 2 x 24 + 2 (a known theorem). So "compute in Python double, then f32()" gives exactly the float32 operation.
+
+Q3. The Moscow case (36.8924 at h-scale 1.0 against 36.8393).
+28 straight primitives have a stored length up to 0.67% shorter than their chord (Newton tolerance), so at the top
+speed copy the edge cost is a bit smaller than the drop of h = d / s_K along it: h_L at scale 1.0 is not consistent
+on those edges (at K = 1 the top speed is speed 1, so all 28 straight primitives count). Then A* can close a state
+with a slightly too large g and never fix it (no reopening). The optimal path here uses eight copies of straight
+primitive 485; the h-scale 1.0 search took a different route. It is still allowed: 4.1 proves cost <= 1.00672 C* at
+h-scale 1.0 (h = (1 / rho) h_rho with h_rho consistent), and 1.001443 < 1.00672. At h-scale 0.99, 0.99 < rho =
+0.99333, so h is consistent on every edge (Fact A and the weak Fact B, section 1.3), the first pop of every state has
+its optimal g, and the cost is exactly C* (Dijkstra agrees: results/phase3_hscale_case.txt).
+
+Q4. The direct jump with speed copies (K = 2).
+At K = 1, near the end of a bundle often only one primitive is left, so Finals(u) has one valid endpoint and the jump
+fires. At K = 2 the same geometry started at speed 1 exists as copies 1 -> 1 and 1 -> 2; they share the trace, so they
+stay in the same configuration and both are Finals entries with the same end cell but different end configurations
+(different end speed). The count of valid endpoints is then 2, not 1, so the jump does not fire and MeshA* walks the
+corridor cell by cell with the table rows. The bound still holds because the proof never needs the jump: F2 says that
+for the last closed corridor cell m_t on an optimal segment, the code pushed m_(t+1) (cell free, not pruned because its
+endpoint b' is free and not closed) or the jump pushed b' directly. When the jump does not fire, the first case gives
+the witness m_(t+1) with g = g(b) and h at most c_p + h_L(b'), and the chain of 4.1 part 1 goes through unchanged.
+
+Q5. Why the Python MeshA* / LBA* time ratio is not RQ2 evidence.
+The ratio 1.8 s / 3.3 s mixes the algorithm with the cost of Python operations. In Python a heap push, an f32() call
+and a cell check all cost tens of nanoseconds of interpreter work, so the time follows the NUMBER of Python
+operations. In C++ a cell check is a memory access that can miss the cache, while the heap and float math are cheap,
+so the relative weights are different. My profile says Python MeshA* at K = 4 spends 61.7% in the Finals scan and
+Python LBA* most of its time in the trace loop and about 30% in the heap; in C++ these shares will be different. The
+honest C++ measures are the counters: checked_cells (collision work), expansions and generated_nodes (heap work),
+finals_entries_scanned and heuristic_calls_noninitial (Finals work), heuristic_time_s from the separate
+--profile-heuristic run, and C++ runtimes measured as in section 7.
+

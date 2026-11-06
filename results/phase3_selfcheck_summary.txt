@@ -1,0 +1,62 @@
+Phase 3 self-check, seed 8710, 2026-11-06
+command: .venv/bin/python scripts/phase3_selfcheck.py --workers 4 --per-kind 15 --K 1 2 3 4
+total wall time 3.4 s with 4 worker processes (this invocation; rows already in the csv are kept, resume); data: results/phase3_selfcheck.csv
+per-run time limit 120 s; instances not started because of the budget (3600 s): 0
+Python runtimes below are for sizing test runs only; they are never reported as results (DESIGN.md 13).
+
+K = 1: max search time / limit 0.020
+K = 1: 32 instances (15 crop, 15 paper, 2 ring); timeouts 0
+  same solved flag for all planners and both h-scales: 32 / 32
+  w = 1, h-scale 0.99: solved by all 24; LBA* = LBA*-strong = MeshA* cost (rel 1e-5): 24 / 24
+  w = 1, h-scale 1.0: cost equal to C* (0.99 cost) in 46 / 48 runs; worst cost / C* = 1.001443 (bound 1.00672)
+  w > 1: 30 / 30 runs within w max(1, x / rho) C*; worst cost / C*: w=2 x=0.99 mesh: 1.1077, w=2 x=1 lba: 1.1840, w=2 x=1 mesh: 1.1077, w=5 x=1 lba: 1.1840, w=5 x=1 mesh: 1.1699
+  unsolvable rings: 2 / 2 unsolved by every planner
+  invalid paths (path_check4d): 0
+  search time per run (s), w = 1, h-scale 0.99, crop + paper instances: median / mean / max
+    lba           0.029    0.185    2.112
+    lba_strong    0.030    0.172    1.782
+    mesh          0.028    0.193    2.385
+    ring runs: max 1.200 s; expansions until OPEN was empty: walled_goal lba 12681, walled_goal lba_strong 12681, walled_goal mesh 83552, start_pocket lba 13, start_pocket lba_strong 13, start_pocket mesh 42
+
+K = 2: max search time / limit 0.062
+K = 2: 32 instances (15 crop, 15 paper, 2 ring); timeouts 0
+  same solved flag for all planners and both h-scales: 32 / 32
+  w = 1, h-scale 0.99: solved by all 25; LBA* = LBA*-strong = MeshA* cost (rel 1e-5): 25 / 25
+  w = 1, h-scale 1.0: cost equal to C* (0.99 cost) in 50 / 50 runs; worst cost / C* = 1.000000 (bound 1.00672)
+  w > 1: 35 / 35 runs within w max(1, x / rho) C*; worst cost / C*: w=2 x=0.99 mesh: 1.1030, w=2 x=1 lba: 1.0967, w=2 x=1 mesh: 1.1030, w=5 x=1 lba: 1.6663, w=5 x=1 mesh: 1.3845
+  unsolvable rings: 2 / 2 unsolved by every planner
+  invalid paths (path_check4d): 0
+  search time per run (s), w = 1, h-scale 0.99, crop + paper instances: median / mean / max
+    lba           0.123    0.739    6.708
+    lba_strong    0.104    0.613    5.508
+    mesh          0.066    0.585    7.269
+    ring runs: max 0.008 s; expansions until OPEN was empty: walled_goal lba 2, walled_goal lba_strong 2, walled_goal mesh 4, start_pocket lba 24, start_pocket lba_strong 24, start_pocket mesh 163
+
+K = 3: max search time / limit 0.145
+K = 3: 32 instances (15 crop, 15 paper, 2 ring); timeouts 0
+  same solved flag for all planners and both h-scales: 32 / 32
+  w = 1, h-scale 0.99: solved by all 25; LBA* = LBA*-strong = MeshA* cost (rel 1e-5): 25 / 25
+  w = 1, h-scale 1.0: cost equal to C* (0.99 cost) in 50 / 50 runs; worst cost / C* = 1.000000 (bound 1.00672)
+  w > 1: 45 / 45 runs within w max(1, x / rho) C*; worst cost / C*: w=2 x=0.99 mesh: 1.1320, w=2 x=1 lba: 1.2484, w=2 x=1 mesh: 1.1320, w=5 x=1 lba: 1.9486, w=5 x=1 mesh: 1.3992
+  unsolvable rings: 2 / 2 unsolved by every planner
+  invalid paths (path_check4d): 0
+  search time per run (s), w = 1, h-scale 0.99, crop + paper instances: median / mean / max
+    lba           0.735    2.507   17.084
+    lba_strong    0.608    2.031   13.597
+    mesh          0.422    1.612   11.648
+    ring runs: max 0.012 s; expansions until OPEN was empty: walled_goal lba 5, walled_goal lba_strong 5, walled_goal mesh 8, start_pocket lba 23, start_pocket lba_strong 23, start_pocket mesh 64
+
+K = 4: max search time / limit 0.162
+K = 4: 32 instances (15 crop, 15 paper, 2 ring); timeouts 0
+  same solved flag for all planners and both h-scales: 32 / 32
+  w = 1, h-scale 0.99: solved by all 27; LBA* = LBA*-strong = MeshA* cost (rel 1e-5): 27 / 27
+  w = 1, h-scale 1.0: cost equal to C* (0.99 cost) in 54 / 54 runs; worst cost / C* = 1.000000 (bound 1.00672)
+  w > 1: 45 / 45 runs within w max(1, x / rho) C*; worst cost / C*: w=2 x=0.99 mesh: 1.2390, w=2 x=1 lba: 1.1461, w=2 x=1 mesh: 1.2390, w=5 x=1 lba: 1.2273, w=5 x=1 mesh: 1.4285
+  unsolvable rings: 2 / 2 unsolved by every planner
+  invalid paths (path_check4d): 0
+  search time per run (s), w = 1, h-scale 0.99, crop + paper instances: median / mean / max
+    lba           1.817    3.286   19.469
+    lba_strong    1.320    2.644   16.106
+    mesh          1.011    1.847   11.466
+    ring runs: max 9.330 s; expansions until OPEN was empty: walled_goal lba 47511, walled_goal lba_strong 47511, walled_goal mesh 316172, start_pocket lba 25, start_pocket lba_strong 25, start_pocket mesh 66
+

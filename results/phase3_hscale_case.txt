@@ -1,0 +1,9 @@
+Phase 3: K = 1 instance where the paper heuristic (h-scale 1.0) is not optimal (from results/phase3_selfcheck.csv, K=1 paper n=6, seed 8710)
+map maps/Moscow_0_512.map, start 112 417 1 1, goal 123 402 6 0 (any speed), data/speed_K1_* files, planner lba (mesh gives the same costs, see the csv)
+$ /usr/bin/python3 "tools/Search Visualization/run4d.py" --map maps/Moscow_0_512.map --speeds 1 --start "112 417 1 1" --goal "123 402 6 0" --planner lba --h-scale 0 --no-path
+h-scale 0: cost 36.83928680419922 expansions 18271 path 720 718 463 722 708 601 485 485 485 485 485 485 485 485
+$ /usr/bin/python3 "tools/Search Visualization/run4d.py" --map maps/Moscow_0_512.map --speeds 1 --start "112 417 1 1" --goal "123 402 6 0" --planner lba --h-scale 0.99 --no-path
+h-scale 0.99: cost 36.83928680419922 expansions 98 path 720 718 463 722 708 601 485 485 485 485 485 485 485 485
+$ /usr/bin/python3 "tools/Search Visualization/run4d.py" --map maps/Moscow_0_512.map --speeds 1 --start "112 417 1 1" --goal "123 402 6 0" --planner lba --h-scale 1.0 --no-path
+h-scale 1.0: cost 36.8924446105957 expansions 78 path 720 718 463 722 740 485 485 537 633
+ratio 36.8924446105957 / 36.83928680419922 = 1.001443 (proved bound 1.00672, DESIGN.md 4.1)
