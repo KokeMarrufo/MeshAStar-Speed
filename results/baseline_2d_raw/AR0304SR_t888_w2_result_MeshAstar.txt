@@ -1,0 +1,24 @@
+=== Results: MeshA* ===
+Algorithm Instance: MeshA*
+Parameters:
+  Control Set: data/base_control_set.txt
+  Map: maps/AR0304SR.map (with obstacles)
+  Goal Tolerance: R = 0, A = 0 (discrete headings)
+  Heuristic Weight (w): 2
+  Lazy Evaluation: Disabled
+Problem Instance:
+  Start:  (243, 252, 5)
+  Finish: (181, 344, 15)
+Metrics:
+  Solved: Yes
+  Expansions (Steps): 737
+  Collision Checks: 1465
+  Search Time (s): 0.000248
+  Reconstruction Time (s): 4e-06
+  Total Time (s): 0.000252
+  Path Cost: 130.554
+  Path Length (m): 130.554
+  AOL Metric: 0.057523
+--------------------
+Primitive Sequence (IDs):
+721 711 720 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 590 710 587 723 725 723 589 749 455 

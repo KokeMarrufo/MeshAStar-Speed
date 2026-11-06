@@ -1,0 +1,24 @@
+=== Results: MeshA* ===
+Algorithm Instance: MeshA*
+Parameters:
+  Control Set: data/base_control_set.txt
+  Map: maps/ht_0_hightown.map (with obstacles)
+  Goal Tolerance: R = 0, A = 0 (discrete headings)
+  Heuristic Weight (w): 1
+  Lazy Evaluation: Disabled
+Problem Instance:
+  Start:  (173, 268, 8)
+  Finish: (301, 307, 6)
+Metrics:
+  Solved: Yes
+  Expansions (Steps): 35601
+  Collision Checks: 78925
+  Search Time (s): 0.01005
+  Reconstruction Time (s): 7e-06
+  Total Time (s): 0.010057
+  Path Cost: 141.885
+  Path Length (m): 141.885
+  AOL Metric: 0.0730592
+--------------------
+Primitive Sequence (IDs):
+462 721 639 484 484 484 484 484 484 560 607 512 469 695 469 591 591 591 591 751 441 751 441 751 469 751 389 389 389 389 389 389 469 735 

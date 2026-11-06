@@ -1,0 +1,12 @@
+file: results/baseline_2d.csv
+command (run from project root): /usr/bin/python3 scripts/baseline_2d.py
+equivalent explicit form: /usr/bin/python3 scripts/baseline_2d.py --maps AR0304SR ht_0_hightown --weights 1 2 --per-map 20 --seed 8700 --timeout 120 --out results/baseline_2d.csv --raw-dir results/baseline_2d_raw
+seed: 8700 (per map: random.Random("8700:<map>").sample(range(TOTAL_TESTS), 20), then sorted)
+instance source: start/goal (i j theta) copied from upstream res/<map>_base_mesh_info_base_control_set_w1_R0_A0.txt, test index = position in that file
+control set: data/base_control_set.txt, mesh: data/base_mesh_info.txt, goal tolerance R=0 A=0
+planners: every --mode single call runs LazyLBA*, LBA*, MeshA* in that order (no planner flag)
+sampled test indices AR0304SR: 63 790 888 1043 1119 1222 1584 1599 1741 2124 2269 2659 2787 2963 3059 3269 3438 3470 3642 3714 
+sampled test indices ht_0_hightown: 63 238 272 742 874 1098 1137 1461 1468 1469 1847 1941 2064 2152 2216 2218 3207 3423 3923 4179 
+process_peak_rss_bytes: from /usr/bin/time -l, one value per process (all three planners plus loading); about 330 MB even for tiny tasks because MyHEAP preallocates a memory pool, so it is not a per-planner memory measure
+run log: results/baseline_2d_run.log
+rows=240 total_wall=94.6s seed=8700

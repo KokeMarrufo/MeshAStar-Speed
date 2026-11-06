@@ -1,0 +1,24 @@
+=== Results: Lattice-Based A* ===
+Algorithm Instance: LBA*
+Parameters:
+  Control Set: data/base_control_set.txt
+  Map: maps/AR0304SR.map (with obstacles)
+  Goal Tolerance: R = 0, A = 0 (discrete headings)
+  Heuristic Weight (w): 2
+  Lazy Evaluation: Disabled
+Problem Instance:
+  Start:  (314, 19, 9)
+  Finish: (250, 427, 10)
+Metrics:
+  Solved: Yes
+  Expansions (Steps): 19766
+  Collision Checks: 4104793
+  Search Time (s): 0.021766
+  Reconstruction Time (s): 9e-06
+  Total Time (s): 0.021775
+  Path Cost: 527.717
+  Path Length (m): 527.717
+  AOL Metric: 0.0772936
+--------------------
+Primitive Sequence (IDs):
+722 716 461 696 606 495 582 582 582 606 515 424 662 424 662 452 639 484 484 560 639 484 492 639 484 492 719 452 591 599 582 662 428 499 428 499 428 499 428 515 468 614 739 483 499 424 582 630 411 710 643 614 643 710 739 483 511 710 595 576 576 576 576 576 576 656 384 444 487 487 499 384 472 564 712 453 732 

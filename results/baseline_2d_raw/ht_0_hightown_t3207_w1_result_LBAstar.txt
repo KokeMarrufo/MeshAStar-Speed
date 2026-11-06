@@ -1,0 +1,24 @@
+=== Results: Lattice-Based A* ===
+Algorithm Instance: LBA*
+Parameters:
+  Control Set: data/base_control_set.txt
+  Map: maps/ht_0_hightown.map (with obstacles)
+  Goal Tolerance: R = 0, A = 0 (discrete headings)
+  Heuristic Weight (w): 1
+  Lazy Evaluation: Disabled
+Problem Instance:
+  Start:  (417, 281, 5)
+  Finish: (200, 70, 7)
+Metrics:
+  Solved: No
+  Expansions (Steps): 573922
+  Collision Checks: 112001959
+  Search Time (s): 1.55733
+  Reconstruction Time (s): 0
+  Total Time (s): 1.55733
+  Path Cost: -1
+  Path Length (m): 0
+  AOL Metric: 0
+--------------------
+Primitive Sequence (IDs):
+

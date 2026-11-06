@@ -1,0 +1,24 @@
+=== Results: MeshA* ===
+Algorithm Instance: MeshA*
+Parameters:
+  Control Set: data/base_control_set.txt
+  Map: maps/ht_0_hightown.map (with obstacles)
+  Goal Tolerance: R = 0, A = 0 (discrete headings)
+  Heuristic Weight (w): 2
+  Lazy Evaluation: Disabled
+Problem Instance:
+  Start:  (205, 204, 12)
+  Finish: (370, 248, 11)
+Metrics:
+  Solved: Yes
+  Expansions (Steps): 337130
+  Collision Checks: 661506
+  Search Time (s): 0.102909
+  Reconstruction Time (s): 1.7e-05
+  Total Time (s): 0.102926
+  Path Cost: 319.834
+  Path Length (m): 319.834
+  AOL Metric: 0.104376
+--------------------
+Primitive Sequence (IDs):
+455 726 712 449 485 545 390 458 485 485 485 485 485 485 485 485 485 485 485 485 485 553 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 389 461 720 726 720 726 720 726 720 590 590 590 590 590 702 720 590 726 720 726 584 584 584 584 584 584 584 584 584 584 584 584 584 584 584 584 584 584 584 584 584 704 591 591 591 591 591 727 721 727 721 727 721 727 729 544 389 389 389 389 389 389 389 449 485 485 485 485 485 485 485 485 545 390 390 390 390 390 390 390 390 390 390 390 390 390 390 390 390 390 390 390 390 390 390 458 553 453 724 706 
