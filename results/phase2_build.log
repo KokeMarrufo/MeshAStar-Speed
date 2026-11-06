@@ -1,0 +1,11 @@
+speed_K1             K=1 step=0.25 omega=0.5295 minlen=0.0 primitives= 384 configurations= 880 max_dfs_depth= 121
+speed_K2             K=2 step=0.25 omega=0.5295 minlen=0.0 primitives=1416 configurations=1728 max_dfs_depth= 157
+speed_K3             K=3 step=0.25 omega=0.5295 minlen=0.0 primitives=2400 configurations=2568 max_dfs_depth= 199
+speed_K4             K=4 step=0.25 omega=0.5295 minlen=0.0 primitives=3312 configurations=3384 max_dfs_depth= 293
+speed_K4_omega0.75   K=4 step=0.25 omega=0.3971 minlen=0.0 primitives=2728 configurations=3104 max_dfs_depth= 241
+speed_K4_omega1.5    K=4 step=0.25 omega=0.7943 minlen=0.0 primitives=3816 configurations=3512 max_dfs_depth= 261
+speed_K4_changeL6.5  K=4 step=0.25 omega=0.5295 minlen=6.5 primitives=2768 configurations=3384 max_dfs_depth= 507
+speed_K4_changeL8    K=4 step=0.25 omega=0.5295 minlen=8.0 primitives=2360 configurations=3384 max_dfs_depth= 524
+speed_K2_step0.5     K=2 step=0.5  omega=0.5295 minlen=0.0 primitives=1368 configurations=1720 max_dfs_depth= 157
+speed_K3_step0.5     K=3 step=0.5  omega=0.5295 minlen=0.0 primitives=2160 configurations=2488 max_dfs_depth= 242
+speed_K4_step0.5     K=4 step=0.5  omega=0.5295 minlen=0.0 primitives=2808 configurations=3096 max_dfs_depth= 238

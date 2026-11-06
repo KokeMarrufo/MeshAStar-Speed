@@ -11,3 +11,8 @@ mesh_astar
 # OS specific
 .DS_Store
 Thumbs.db
+# Python virtual env (Phase 2)
+.venv/
+
+# Phase 2 sweep files: regenerate with python3 "tools/Speed primitives/build_all.py" (sha256 in results/phase2_counts.csv)
+data/sweeps/

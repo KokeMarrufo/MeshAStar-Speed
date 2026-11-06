@@ -1,0 +1,82 @@
+Phase 2 validator (scripts/phase2_validate.py), python 3.9.6
+omega_max (factor 1.0) = 0.5295307592268444
+== speed_K1 (K=1, step=0.25, omega factor=1.0, speed change min length=0.0)
+   files: data/speed_K1_control_set.txt, data/speed_K1_mesh_info.txt
+   primitives: 384
+   K=1 identity: control set byte-identical to data/base_control_set.txt: True; mesh info byte-identical to data/base_mesh_info.txt: True
+   largest trajectory end error 0.0097 cells, largest start/end heading error 0.0049 rad
+   mesh: 880 configurations, 16 initial, 1248 transition rows, 2848 non-initial Finals rows checked
+   RESULT: PASS
+== speed_K2 (K=2, step=0.25, omega factor=1.0, speed change min length=0.0)
+   files: data/speed_K2_control_set.txt, data/speed_K2_mesh_info.txt
+   primitives: 1416
+   removed by the turning rule, per (v, v'): (1,2):40, (2,1):40, (2,2):40
+   largest trajectory end error 0.0097 cells, largest start/end heading error 0.0049 rad
+   mesh: 1728 configurations, 32 initial, 3112 transition rows, 10936 non-initial Finals rows checked
+   RESULT: PASS
+== speed_K3 (K=3, step=0.25, omega factor=1.0, speed change min length=0.0)
+   files: data/speed_K3_control_set.txt, data/speed_K3_mesh_info.txt
+   primitives: 2400
+   removed by the turning rule, per (v, v'): (1,2):40, (2,1):40, (2,2):40, (2,3):56, (3,2):56, (3,3):56
+   largest trajectory end error 0.0097 cells, largest start/end heading error 0.0049 rad
+   mesh: 2568 configurations, 48 initial, 4920 transition rows, 18880 non-initial Finals rows checked
+   RESULT: PASS
+== speed_K4 (K=4, step=0.25, omega factor=1.0, speed change min length=0.0)
+   files: data/speed_K4_control_set.txt, data/speed_K4_mesh_info.txt
+   primitives: 3312
+   removed by the turning rule, per (v, v'): (1,2):40, (2,1):40, (2,2):40, (2,3):56, (3,2):56, (3,3):56, (3,4):80, (4,3):80, (4,4):80
+   largest trajectory end error 0.0097 cells, largest start/end heading error 0.0049 rad
+   mesh: 3384 configurations, 64 initial, 6632 transition rows, 26296 non-initial Finals rows checked
+   RESULT: PASS
+== speed_K4_omega0.75 (K=4, step=0.25, omega factor=0.75, speed change min length=0.0)
+   files: data/sweeps/speed_K4_omega0.75_control_set.txt, data/sweeps/speed_K4_omega0.75_mesh_info.txt
+   primitives: 2728
+   removed by the turning rule, per (v, v'): (1,1):56, (1,2):80, (2,1):80, (2,2):80, (2,3):120, (3,2):120, (3,3):120, (3,4):152, (4,3):152, (4,4):152
+   largest trajectory end error 0.0097 cells, largest start/end heading error 0.0039 rad
+   mesh: 3104 configurations, 64 initial, 5768 transition rows, 21728 non-initial Finals rows checked
+   RESULT: PASS
+== speed_K4_omega1.5 (K=4, step=0.25, omega factor=1.5, speed change min length=0.0)
+   files: data/sweeps/speed_K4_omega1.5_control_set.txt, data/sweeps/speed_K4_omega1.5_mesh_info.txt
+   primitives: 3816
+   removed by the turning rule, per (v, v'): (3,4):8, (4,3):8, (4,4):8
+   largest trajectory end error 0.0097 cells, largest start/end heading error 0.0049 rad
+   mesh: 3512 configurations, 64 initial, 7264 transition rows, 28360 non-initial Finals rows checked
+   RESULT: PASS
+== speed_K4_changeL6.5 (K=4, step=0.25, omega factor=1.0, speed change min length=6.5)
+   files: data/sweeps/speed_K4_changeL6.5_control_set.txt, data/sweeps/speed_K4_changeL6.5_mesh_info.txt
+   primitives: 2768
+   removed by the turning rule, per (v, v'): (1,2):40, (2,1):40, (2,2):40, (2,3):56, (3,2):56, (3,3):56, (3,4):80, (4,3):80, (4,4):80
+   largest trajectory end error 0.0097 cells, largest start/end heading error 0.0049 rad
+   mesh: 3384 configurations, 64 initial, 6088 transition rows, 23608 non-initial Finals rows checked
+   RESULT: PASS
+== speed_K4_changeL8 (K=4, step=0.25, omega factor=1.0, speed change min length=8.0)
+   files: data/sweeps/speed_K4_changeL8_control_set.txt, data/sweeps/speed_K4_changeL8_mesh_info.txt
+   primitives: 2360
+   removed by the turning rule, per (v, v'): (1,2):40, (2,1):40, (2,2):40, (2,3):56, (3,2):56, (3,3):56, (3,4):80, (4,3):80, (4,4):80
+   largest trajectory end error 0.0097 cells, largest start/end heading error 0.0049 rad
+   mesh: 3384 configurations, 64 initial, 5680 transition rows, 20224 non-initial Finals rows checked
+   RESULT: PASS
+== speed_K2_step0.5 (K=2, step=0.5, omega factor=1.0, speed change min length=0.0)
+   files: data/sweeps/speed_K2_step0.5_control_set.txt, data/sweeps/speed_K2_step0.5_mesh_info.txt
+   primitives: 1368
+   removed by the turning rule, per (v, v'): (1,2):56, (2,1):56, (2,2):56
+   largest trajectory end error 0.0097 cells, largest start/end heading error 0.0049 rad
+   mesh: 1720 configurations, 32 initial, 3056 transition rows, 10792 non-initial Finals rows checked
+   RESULT: PASS
+== speed_K3_step0.5 (K=3, step=0.5, omega factor=1.0, speed change min length=0.0)
+   files: data/sweeps/speed_K3_step0.5_control_set.txt, data/sweeps/speed_K3_step0.5_mesh_info.txt
+   primitives: 2160
+   removed by the turning rule, per (v, v'): (1,2):56, (2,1):56, (2,2):56, (2,3):120, (3,2):120, (3,3):120
+   largest trajectory end error 0.0097 cells, largest start/end heading error 0.0049 rad
+   mesh: 2488 configurations, 48 initial, 4600 transition rows, 17032 non-initial Finals rows checked
+   RESULT: PASS
+== speed_K4_step0.5 (K=4, step=0.5, omega factor=1.0, speed change min length=0.0)
+   files: data/sweeps/speed_K4_step0.5_control_set.txt, data/sweeps/speed_K4_step0.5_mesh_info.txt
+   primitives: 2808
+   removed by the turning rule, per (v, v'): (1,2):56, (2,1):56, (2,2):56, (2,3):120, (3,2):120, (3,3):120, (3,4):168, (4,3):168, (4,4):168
+   largest trajectory end error 0.0097 cells, largest start/end heading error 0.0049 rad
+   mesh: 3096 configurations, 64 initial, 5840 transition rows, 22072 non-initial Finals rows checked
+   RESULT: PASS
+M4 speed_K1: numbering output identical with PYTHONHASHSEED=0 and 12345: True
+M4 speed_K4: numbering output identical with PYTHONHASHSEED=0 and 12345: True
+OVERALL: PASS

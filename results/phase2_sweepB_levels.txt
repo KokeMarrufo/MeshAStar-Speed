@@ -1,0 +1,9 @@
+Sweep B, K = 4: b(all) = 51.7500, b(L >= 8) = 36.8750, midpoint = 44.3125
+  T = 5.0: b = 49.2500, distance to midpoint 4.9375
+  T = 5.5: b = 48.5000, distance to midpoint 4.1875
+  T = 6.0: b = 46.2500, distance to midpoint 1.9375
+  T = 6.5: b = 43.2500, distance to midpoint 1.0625
+  T = 7.0: b = 43.2500, distance to midpoint 1.0625
+  T = 7.5: b = 40.2500, distance to midpoint 4.0625
+  T = 8.0: b = 36.8750, distance to midpoint 7.4375
+chosen middle level: T = 6.5 (b = 43.2500)

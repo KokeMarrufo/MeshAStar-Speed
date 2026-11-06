@@ -197,5 +197,20 @@ Design idea (DESIGN.md section 3): use the paper's own trick from Appendix D ("G
 | 10 | src/KC_testing.cpp:101-107, :113-174, :317-374 | CLI: `--speeds K`, 4-integer states, `--planner`, `--time-limit`, `--stats-out` (DESIGN.md section 9). Default path (no new flags) unchanged. |
 | 11 | src/KC_algorithms.cpp:261-304 | In 4D mode only, print start/finish as (i, j, theta, v) and the travel time. In 2D mode the file must stay byte-identical except time lines. |
 | 12 | src/KC_testing.cpp:64-99 | Benchmark mode: not used for 4D (our scripts call single mode, one planner per process). Leave it as is. |
-| 13 | tools/common/KC_structs.py, tools/Numbering configurations/run.py | They need numpy and scipy (not installed) and assume 16 headings. Phase 2 plan: new standalone, standard-library-only scripts in scripts/ that copy the run.py algorithm line by line but loop over 16 x K abstract headings. First test: on the base set they must reproduce data/base_mesh_info.txt. |
+| 13 | tools/common/KC_structs.py, tools/Numbering configurations/run.py | They need numpy and scipy (not installed) and assume 16 headings. Phase 2 plan: new standalone, standard-library-only scripts in scripts/ that copy the run.py algorithm line by line but loop over 16 x K abstract headings. First test: on the base set they must reproduce data/base_mesh_info.txt. (Phase 2: done in tools/Speed primitives/ instead of scripts/, see section 7; the base and add mesh files are reproduced byte for byte.) |
 | 14 | tools/Search Visualization/Py_LBA.py, Py_Mesh.py | Base for the Phase 3 Python prototype (needs numpy, or a numpy-free copy). |
+
+## 7. Phase 2 additions: tools/Speed primitives/ (Student, 2026-11-06)
+
+Why this folder: it is a data-generation tool like tools/Generating control set and tools/Numbering configurations,
+so it sits next to them. The upstream folders are not changed. Analysis scripts stay in scripts/.
+
+| File | What it does |
+|---|---|
+| speed_model.py | The speed rules of DESIGN.md 2.1 to 2.5 in one place (speeds, turning rule, cost, abstract heading, 4D ID). Reads the base control set as raw text blocks. kappa_max comes from scripts/phase1_primitive_stats.py. |
+| make_speed_control_set.py | Writes one speed-aware control set (`--K`, `--step`, `--omega-factor`, `--change-min-length`, `--out`). Format: DESIGN.md 2.6. |
+| number_configurations.py | Copy of run.py (Algorithms 1, 2, 4) without numpy, for 16 x K abstract headings; file names on the command line. Reproduces data/base_mesh_info.txt and data/add_mesh_info.txt byte for byte. |
+| build_all.py | Builds all 11 sets: data/speed_K{1..4}_* and data/sweeps/* (DESIGN.md 12). |
+
+All four use only the Python standard library. Related scripts: scripts/phase2_validate.py, scripts/phase2_counts.py,
+scripts/phase2_plots.py (needs .venv for matplotlib).

@@ -1,0 +1,39 @@
+Phase 2 counts vs Phase 1 estimates (source: results/phase2_counts.csv)
+
+K  primitives(P1 -> P2)  prims/state(P1 -> P2)  configs(bound 880K -> real, real/bound)
+1    384 ->   384          24.00 -> 24.0000           880 ->  880  (1.0000)
+2   1416 ->  1416          44.25 -> 44.2500          1760 -> 1728  (0.9818)
+3   2400 ->  2400          50.00 -> 50.0000          2640 -> 2568  (0.9727)
+4   3312 ->  3312          51.75 -> 51.7500          3520 -> 3384  (0.9614)
+
+configurations per speed level (sum over the 16 headings of bundle sizes):
+  K=1: 880
+  K=2: 880 848
+  K=3: 880 848 840
+  K=4: 880 848 840 816
+
+MeshA* closed bitset with the real counts, ceil(H x W x configs / 8) bytes (Phase 1 used the bound):
+map            HxW        K  bound_layers  bound_bytes  real_layers  real_bytes
+AR0304SR        512x512   1           880     28835840          880    28835840
+AR0304SR        512x512   2          1760     57671680         1728    56623104
+AR0304SR        512x512   3          2640     86507520         2568    84148224
+AR0304SR        512x512   4          3520    115343360         3384   110886912
+ht_0_hightown   514x514   1           880     29061560          880    29061560
+ht_0_hightown   514x514   2          1760     58123120         1728    57066336
+ht_0_hightown   514x514   3          2640     87184680         2568    84806916
+ht_0_hightown   514x514   4          3520    116246240         3384   111754908
+Moscow_0_512    512x512   1           880     28835840          880    28835840
+Moscow_0_512    512x512   2          1760     57671680         1728    56623104
+Moscow_0_512    512x512   3          2640     86507520         2568    84148224
+Moscow_0_512    512x512   4          3520    115343360         3384   110886912
+Labyrinth      1024x768   1           880     86507520          880    86507520
+Labyrinth      1024x768   2          1760    173015040         1728   169869312
+Labyrinth      1024x768   3          2640    259522560         2568   252444672
+Labyrinth      1024x768   4          3520    346030080         3384   332660736
+
+MAX_CONFIGS today is 1800 (include/common.hpp:15): real counts above 1800: K=3 (2568), K=4 (3384)
+largest primitive ID (MAX_PRIM_ID must be larger):
+  K=1: 767
+  K=2: 5767
+  K=3: 8767
+  K=4: 11767

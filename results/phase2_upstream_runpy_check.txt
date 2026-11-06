@@ -1,0 +1,8 @@
+Check: the unchanged upstream tools/Numbering configurations/run.py, run with .venv/bin/python in a temporary copy of tools/, reproduces the upstream mesh files (2026-11-06).
+$ cd <tmp copy>/Numbering configurations && .venv/bin/python run.py
+Construction finished! Total unique Configuration IDs: 880
+  Saved 880 IDs to base_mesh_info.txt.
+Construction finished! Total unique Configuration IDs: 384
+  Saved 384 IDs to add_mesh_info.txt.
+cmp base_mesh_info.txt data/base_mesh_info.txt: identical
+cmp add_mesh_info.txt data/add_mesh_info.txt: identical
