@@ -1,0 +1,32 @@
+AR0304SR_base_mesh_info_base_control_set_w1_R0_A0.txt
+   LBA* n=4020 solved=3510 med=0.865 p90=4.160 max=13.2 sum=6815
+   LazyLBA* n=4020 solved=3510 med=1.045 p90=5.210 max=18.4 sum=8747
+   MeshA* n=4020 solved=3510 med=0.558 p90=2.586 max=9.0 sum=4425
+AR0304SR_base_mesh_info_base_control_set_w2_R0_A0.txt
+   LBA* n=4020 solved=3510 med=0.043 p90=0.994 max=13.8 sum=3062
+   LazyLBA* n=4020 solved=3510 med=0.053 p90=1.193 max=19.0 sum=3868
+   MeshA* n=4020 solved=3510 med=0.023 p90=0.444 max=6.4 sum=1408
+ht_0_hightown_base_mesh_info_base_control_set_w1_R0_A0.txt
+   LBA* n=4200 solved=3100 med=0.579 p90=3.038 max=5.0 sum=4041
+   LazyLBA* n=4200 solved=3100 med=1.013 p90=5.868 max=10.7 sum=7529
+   MeshA* n=4200 solved=3100 med=0.484 p90=2.813 max=4.3 sum=3542
+ht_0_hightown_base_mesh_info_base_control_set_w2_R0_A0.txt
+   LBA* n=4200 solved=3100 med=0.048 p90=2.859 max=4.6 sum=2368
+   LazyLBA* n=4200 solved=3100 med=0.078 p90=5.014 max=9.2 sum=4088
+   MeshA* n=4200 solved=3100 med=0.043 p90=2.099 max=3.0 sum=1693
+Moscow_0_512_base_mesh_info_base_control_set_w1_R0_A0.txt
+   LBA* n=5490 solved=4753 med=1.926 p90=16.380 max=453.9 sum=48256
+   LazyLBA* n=5490 solved=4753 med=2.089 p90=18.670 max=687.4 sum=57721
+   MeshA* n=5490 solved=4753 med=1.242 p90=9.913 max=233.7 sum=27942
+Moscow_0_512_base_mesh_info_base_control_set_w2_R0_A0.txt
+   LBA* n=5490 solved=4753 med=0.010 p90=0.501 max=461.5 sum=20444
+   LazyLBA* n=5490 solved=4753 med=0.012 p90=0.560 max=500.1 sum=24987
+   MeshA* n=5490 solved=4753 med=0.006 p90=0.275 max=164.9 sum=7712
+Labyrinth_base_mesh_info_base_control_set_w1_R0_A0.txt
+   LBA* n=10143 solved=9157 med=5.485 p90=25.679 max=124.3 sum=119612
+   LazyLBA* n=10143 solved=9157 med=6.807 p90=29.647 max=158.6 sum=139662
+   MeshA* n=10144 solved=9158 med=3.638 p90=20.655 max=79.6 sum=90531
+Labyrinth_base_mesh_info_base_control_set_w2_R0_A0.txt
+   LBA* n=12000 solved=10856 med=1.939 p90=10.407 max=1170.8 sum=83291
+   LazyLBA* n=12000 solved=10856 med=2.209 p90=11.865 max=1282.9 sum=94720
+   MeshA* n=12000 solved=10856 med=1.104 p90=4.991 max=281.6 sum=38683

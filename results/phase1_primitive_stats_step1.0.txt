@@ -1,0 +1,27 @@
+control set: data/base_control_set.txt primitives: 384
+primitives with stored length < chord (straight line between cell centers): 28
+largest shortfall (length - chord): -0.0097
+min length/chord ratio: 0.99333
+estimated max curvature over all primitives (1/cells): 0.5295
+primitives per start heading (2D): [24]
+
+speed model: s_v = 1 + (v - 1) * 1.00, allowed if max(s_v, s_v') * kappa <= omega_max = 0.5295
+  level 1 (s = 1.00): curvature limit 0.5295, geometries allowed per heading: min 24 max 24 mean 24.00
+  level 2 (s = 2.00): curvature limit 0.2648, geometries allowed per heading: min 16 max 18 mean 16.50
+  level 3 (s = 3.00): curvature limit 0.1765, geometries allowed per heading: min 10 max 11 mean 10.50
+  level 4 (s = 4.00): curvature limit 0.1324, geometries allowed per heading: min 4 max 8 mean 5.00
+
+primitives per state (theta, v) = LBA* branching factor; v' in {v-1, v, v+1} inside [1, K]
+  K=1: mean per state 24.00, per speed level ['24.00'], primitives in control set 384
+  K=2: mean per state 36.75, per speed level ['40.50', '33.00'], primitives in control set 1176
+  K=3: mean per state 35.00, per speed level ['40.50', '43.50', '21.00'], primitives in control set 1680
+  K=4: mean per state 30.00, per speed level ['40.50', '43.50', '26.00', '10.00'], primitives in control set 1920
+
+mesh info: data/base_mesh_info.txt configurations: 880 initial: 16
+configurations per bundle (theta: count): 0:52 1:45 2:78 3:45 4:52 5:45 6:78 7:45 8:52 9:45 10:78 11:45 12:52 13:45 14:78 15:45
+sum over bundles: 880  configurations in more than one bundle: 0
+upper bound for K speed levels (see DESIGN.md 3.4): K * 880
+  K=1: at most 880 configurations
+  K=2: at most 1760 configurations
+  K=3: at most 2640 configurations
+  K=4: at most 3520 configurations

@@ -1,0 +1,20 @@
+current code (any map, any planner): 1200 * 1200 * 1800 / 8 = 324000000 bytes
+current code with MAX_CONFIGS raised to 3520 (K = 4 bound): 633600000 bytes
+planned right-sized bitset, bytes (MeshA* uses the K * 880 upper bound):
+map            HxW        K  MeshA*_layers  MeshA*_bytes  LBA*_layers  LBA*_bytes
+AR0304SR        512x512   1            880      28835840           16      524288
+AR0304SR        512x512   2           1760      57671680           32     1048576
+AR0304SR        512x512   3           2640      86507520           48     1572864
+AR0304SR        512x512   4           3520     115343360           64     2097152
+ht_0_hightown   514x514   1            880      29061560           16      528392
+ht_0_hightown   514x514   2           1760      58123120           32     1056784
+ht_0_hightown   514x514   3           2640      87184680           48     1585176
+ht_0_hightown   514x514   4           3520     116246240           64     2113568
+Moscow_0_512    512x512   1            880      28835840           16      524288
+Moscow_0_512    512x512   2           1760      57671680           32     1048576
+Moscow_0_512    512x512   3           2640      86507520           48     1572864
+Moscow_0_512    512x512   4           3520     115343360           64     2097152
+Labyrinth      1024x768   1            880      86507520           16     1572864
+Labyrinth      1024x768   2           1760     173015040           32     3145728
+Labyrinth      1024x768   3           2640     259522560           48     4718592
+Labyrinth      1024x768   4           3520     346030080           64     6291456

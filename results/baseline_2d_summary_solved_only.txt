@@ -1,0 +1,40 @@
+source: results/baseline_2d.csv (Phase 0). Solved-only rows (solved == 1). Computed in Phase 1 for B-004.
+w=1 LBA*      solved n=30 mean_time=0.3621s median_time=0.1783s mean_exp=127419 mean_checked=26338685
+w=1 LazyLBA*  solved n=30 mean_time=0.5190s median_time=0.2284s mean_exp=127419 mean_checked=3256976
+w=1 MeshA*    solved n=30 mean_time=0.2860s median_time=0.1538s mean_exp=780320 mean_checked=1554558
+w=1 solved by both n=30, median of per-instance LBA*/MeshA* time ratio 1.11
+w=2 LBA*      solved n=30 mean_time=0.0602s median_time=0.0118s mean_exp=34624 mean_checked=6931282
+w=2 LazyLBA*  solved n=30 mean_time=0.0981s median_time=0.0197s mean_exp=34624 mean_checked=1185030
+w=2 MeshA*    solved n=30 mean_time=0.0414s median_time=0.0129s mean_exp=134043 mean_checked=261466
+w=2 solved by both n=30, median of per-instance LBA*/MeshA* time ratio 1.18
+unsolved rows at w=1 (map test planner expansions):
+   AR0304SR 1584 LazyLBA* 7
+   AR0304SR 1584 LBA* 6
+   AR0304SR 1584 MeshA* 12
+   AR0304SR 3438 LazyLBA* 990461
+   AR0304SR 3438 LBA* 990461
+   AR0304SR 3438 MeshA* 6809367
+   ht_0_hightown 272 LazyLBA* 2
+   ht_0_hightown 272 LBA* 1
+   ht_0_hightown 272 MeshA* 1
+   ht_0_hightown 874 LazyLBA* 2
+   ht_0_hightown 874 LBA* 1
+   ht_0_hightown 874 MeshA* 2
+   ht_0_hightown 1468 LazyLBA* 4
+   ht_0_hightown 1468 LBA* 3
+   ht_0_hightown 1468 MeshA* 4
+   ht_0_hightown 1469 LazyLBA* 4
+   ht_0_hightown 1469 LBA* 3
+   ht_0_hightown 1469 MeshA* 6
+   ht_0_hightown 2064 LazyLBA* 2
+   ht_0_hightown 2064 LBA* 1
+   ht_0_hightown 2064 MeshA* 1
+   ht_0_hightown 2152 LazyLBA* 326
+   ht_0_hightown 2152 LBA* 325
+   ht_0_hightown 2152 MeshA* 1420
+   ht_0_hightown 3207 LazyLBA* 573922
+   ht_0_hightown 3207 LBA* 573922
+   ht_0_hightown 3207 MeshA* 3700940
+   ht_0_hightown 4179 LazyLBA* 573922
+   ht_0_hightown 4179 LBA* 573922
+   ht_0_hightown 4179 MeshA* 3748054

@@ -1,3 +1,406 @@
-# DESIGN
+# DESIGN: MeshA* with speed, states (i, j, theta, v)
 
-To be written in Phase 1 by the Student.
+Author: Student. Phase 1, 2026-11-06. Status: proposal, waiting for Professor approval. No algorithm code is written yet.
+
+Sources: paper = media/2412.10320v2.pdf (arXiv v2 of the AAAI-26 paper, with Appendices A to D; I read the full text,
+so I did not need the ojs.aaai.org page). Code map = docs/RECON.md. AIMA = Russell and Norvig, AIMA 4th edition
+(the PDF is in ../Books/, I checked the section numbers below against its table of contents and text).
+Every number in this file comes from a file in results/ (named next to it).
+
+## Summary of design decisions and changes from the default spec
+
+| Item | Default spec | My decision | Reason |
+|---|---|---|---|
+| Speed values | not fixed | s_v = 1 + 0.25 (v - 1): 1.00, 1.25, 1.50, 1.75 | With s_1 = 1 the K = 1 case is bit-identical to the paper. Step 0.25 is the only step I tried where primitives per state grow with every K (section 2.2). |
+| Turning limit | larger radius at higher speed | yaw-rate rule: max(s_v, s_v') x kappa_max(g) <= omega_max, omega_max = 0.5295 | Simple physics (the robot cannot turn its heading faster than omega_max). R_min grows linearly with speed. |
+| Geometry | not fixed | reuse the 384 paper geometries; speed changes do not change the curve | No new curve fitting (the generator needs numpy, which is missing); K = 1 is exactly the paper's set. |
+| State encoding | (i, j, theta, v) | inside the code, abstract heading a = (v - 1) x 16 + theta | This is the paper's own trick (Appendix D). With K = 1, a = theta, so all IDs stay the same. |
+| Goal | any speed, or fixed speed | 4th goal integer: 0 = any speed, 1..K = fixed speed | One CLI shape for both. |
+| Start speed in experiments | not fixed | v = 1 for all K | Makes the instances nested across K (same task, more options as K grows). |
+| Heuristic | Euclidean / v_max | same, with `--h-scale x`: x = 0.99 for the correctness tests (provably consistent), x = 1.0 (the paper's h) for the speed experiments | Stored lengths are up to 0.67% shorter than the straight line for 28 straight primitives, so only x <= 0.99333 is provably consistent. At 1.0 the cost bound is w x 1.0067 x C* for both planners, proved in section 4.1 (review_2 change 2). |
+| Closed bitset | 1200 x 1200 x MAX_CONFIGS | sized from the real map and the real number of layers | Fixes the 324 MB issue (B-001) and gives a real memory number. Does not change the search order. |
+| New CLI flags | `--speeds K` | also `--planner`, `--time-limit`, `--h-scale`, `--stats-out` | Needed for Professor changes #1 and #2 (per-planner time limit and memory). |
+
+## 1. AIMA framing
+
+### 1.1 The problem as a search problem (AIMA 3.1.1 "Search problems and solutions")
+- States: s = (i, j, theta, v). (i, j) is a free grid cell, theta in {0..15} is one of the paper's 16 headings, v in {1..K} is the speed level. The state space is finite: H x W x 16 x K states.
+- Initial state: given by the user, (i_s, j_s, theta_s, v_s).
+- Actions(s): every primitive of the 4D control set that starts at heading theta with speed v. A primitive p has a geometry (end shift (di, dj), end heading theta', collision trace, length L) and an end speed v' with |v' - v| <= 1.
+- Transition model: Result((i, j, theta, v), p) = (i + di, j + dj, theta', v'). The action is only usable if every cell of the collision trace (shifted to (i, j)) is free and inside the map.
+- Action cost: travel time c(p) = L / avg_speed = 2 L / (s_v + s_v') (section 2.3). Always > 0 (the shortest primitive has L = 1.0).
+- Goal test: (i, j, theta) equals the goal cell and heading. Speed: any (default), or equal to a fixed goal speed.
+- Solution: a sequence of primitives; its cost is the sum of travel times. We want the least-cost one.
+
+### 1.2 A*, optimality, completeness (AIMA 3.5.2 "A* search", 3.3.3 "Redundant paths", 3.3.4 "Measuring problem-solving performance")
+- A* is best-first search with f(n) = g(n) + h(n), where g is the cost so far and h estimates the cost to the goal.
+- Admissible h: never overestimates the true cost to a goal. Consistent h: h(n) <= c(n, a, n') + h(n') for every edge (AIMA 3.5.2, the triangle inequality, Figure 3.19). Every consistent h is admissible.
+- What each buys (AIMA 3.5.2): with admissible h, A* is cost-optimal. With consistent h, in addition, the first time a state is expanded its g is already optimal, so a graph search that never reopens a closed state is still optimal. Our code is exactly that kind of graph search: it keeps a CLOSED bitset and throws away duplicates without reopening (src/KC_searching.cpp:263-289). So for our code consistency is the property we really need.
+- Completeness: AIMA 3.5.2 says A* is complete when all action costs are > epsilon > 0 and the state space has a solution or is finite. Both hold (finite grid, finite headings and speeds, min cost > 0). If there is no solution, A* empties OPEN and reports failure; we saw this in Phase 0 (3 unsolved instances search the whole reachable region, STATUS.md B-004 note).
+
+### 1.3 The heuristic h(s) = d(s) / s_max is admissible and consistent
+Let d(s) = Euclidean distance between the centre of cell (i, j) and the centre of the goal cell, and s_max = s_K, the speed of the highest level.
+
+Fact A (time is at least length over top speed). For a primitive from speed v to v', avg = (s_v + s_v') / 2 <= s_K, because both speeds are <= s_K. So c(p) = L / avg >= L / s_K.
+
+Fact B (an arc is at least as long as its chord). L >= |shift|, where |shift| = sqrt(di^2 + dj^2) is the straight line from start cell centre to end cell centre. For a real curve this is always true. For the stored numbers only the weaker form L >= rho x |shift| with rho = 0.99333 is true (section 1.4). So the clean proof below is for h_rho = rho x d / s_K; section 1.4 says exactly what this means for the h the code uses.
+
+Consistency of h_rho = rho x d / s_K (rho <= 0.99333). Take any edge s -> s' with primitive p. By the triangle inequality on the plane, d(s) <= |shift| + d(s'). So
+  h_rho(s) = rho d(s) / s_K <= rho |shift| / s_K + rho d(s') / s_K <= L / s_K + h_rho(s') <= c(p) + h_rho(s').
+The second step uses Fact B in the weak form (rho |shift| <= L), the third uses Fact A. If the stored lengths were exact (rho = 1) the same lines prove it for d / s_K itself. This is exactly the AIMA consistency condition. At a goal state d = 0, so h = 0 there.
+
+Admissibility follows (every consistent h with h(goal) = 0 is admissible), or directly: summing Facts A and B along any path and using the triangle inequality, the path cost is >= (sum of chords) / s_K >= d(start) / s_K.
+
+With K = 1, s_K = 1, so h = d / s_K (scale 1.0) is exactly the paper's Euclidean heuristic.
+
+Note: the speed part of the heuristic is weak on purpose. It assumes the robot drives at top speed all the time. A tighter admissible heuristic that knows the current speed is a Phase 6 idea (section 10.3), not part of the base design.
+
+### 1.4 The stored lengths, and my decision on the heuristic scale (B-006 (3))
+results/phase1_primitive_stats_step0.25.txt: 28 of the 384 base primitives have a stored length shorter than their chord, by at most 0.0097 cells; the smallest ratio length / chord is rho = 0.99333. Cause: the Newton fit stops at a tolerance of 0.01 (tools/Generating control set/trajectory_optimization.py:69). The Tester found (tests/test_phase1_design.py) that all 28 are straight lines (curvature 0), so the turning rule allows them at every speed. With h = d / s_K, Fact A and Fact B together fail only when both are tight, which is the copy with v = v' = K (average speed equals s_K). So exactly 28 edges per K break the unscaled proof, the top-speed copies. Every other edge has enough slack.
+
+What this means, precisely:
+- With h-scale x <= 0.99333 (code: h = x x d / s_K), h is consistent (section 1.3). Then A* and MeshA* are both provably optimal, and by Theorem 4 they return the same cost (section 5).
+- With h-scale 1.0 (the paper's heuristic): for LBA*, h = (1 / rho) x h_rho with h_rho consistent, so LBA* is weighted A* with weight 1 / rho = 1.0067 on a consistent heuristic, and the no-reopening bound gives cost <= 1.0067 x C*. For MeshA* this short argument does NOT work (review_2, spec change 8): h_M is not (1 / rho) x a consistent heuristic, because the primitive cost c0 inside h_M is not scaled, and h_M can drop on a zero-cost edge from an initial cell to a non-initial cell (a top-speed straight copy pointing at the goal: d(u) / s_K > c_p + d(end) / s_K). A different proof that does not need h_M to be consistent is in section 4.1; it gives the same bound, cost <= 1.0067 x C*, for MeshA* too. Equal costs for LBA* and MeshA* are expected (Phase 0: 30/30 solved instances) but not proved at scale 1.0; T7 measures the worst ratio.
+- Theorem 4 itself (equal optimal costs of the two graphs) does not depend on h at all.
+
+Decision: two settings, each used for what it can support.
+1. Correctness claims (RQ1, test T7) use h-scale 0.99. This is the setting where "MeshA* returns the optimal cost, same as LBA*" is a theorem. Every T7 instance is also run at 1.0 and at 0 (Dijkstra, AIMA 3.4.2).
+2. Speed experiments (RQ2, RQ3, Phase 5) keep h-scale 1.0 as the default, because (a) it is the paper's heuristic, so our K = 1 numbers can be compared with the paper and with results/baseline_2d.csv (Level A and B of section 8 need bit-identical h), and (b) both planners get the same small relaxation, so the comparison is fair. The report will state the 1.0067 x C* bound (section 4.1) for these runs, and the Phase 5 data will count how often the w = 1 costs differ (expected 0).
+What 0.99 would cost if made the default: a 1% weaker heuristic means somewhat more expansions for both planners, and it breaks the K = 1 identity with the 2D baseline. Phase 5 will measure the expansion difference on the T7 instances (both settings are run there anyway), so this cost is a measured number, not a guess.
+Rejected alternative: correcting the 28 straight lengths to the exact chord (for a straight line the true length is known). This would fix the data, but it changes the paper's control set and so all 2D numbers; it can be an extra Phase 6 check.
+
+### 1.5 Weighted A* (AIMA 3.5.4 "Satisficing search: Inadmissible heuristics and weighted A*")
+- Weighted A* uses f = g + w x h with w > 1. AIMA 3.5.4: if the optimal cost is C*, the solution costs between C* and w x C*. It expands fewer nodes because it trusts h more ("somewhat-greedy search").
+- What the code does: it never reopens. A popped node whose state is already closed is thrown away (src/KC_searching.cpp:263-289), and successors whose state is closed are not even pushed (LBA*: src/KC_search_params.cpp:132; MeshA*: mesh_should_prune, :278). So a state keeps the g of its first expansion.
+- Without reopening, admissibility alone is not enough for the w x C* bound: a state could be closed with a bad g and never fixed. The bound does hold when h is consistent (the paper cites Chen and Sturtevant 2021, who give the exact conditions for best-first search without reopening). Correct statement for us: with a consistent h and weight w >= 1, cost <= w x C*.
+- LBA*: h_rho is consistent (1.3), so with h-scale x <= rho the bound is w x C*. With h-scale 1.0, f = g + w x (1 / rho) x h_rho, so the bound is (w / rho) x C* = 1.0067 w x C*.
+- MeshA* at w > 1 is weighted A* on the mesh graph with the Definition 7 heuristic h_M, f = g + w x h_M (src/KC_search_params.cpp:566-568). At h-scale <= rho, h_M is consistent (section 4), but the code's h also has the dynamic rules, so I do not rely on the textbook bound. Section 4.1 proves directly, with the dynamic rules included: cost <= w x max(1, x / rho) x C*, that is w x C* at h-scale x <= rho and 1.0067 w x C* at h-scale 1.0. The same proof covers LBA* (it is the special case with no corridor cells). See section 11 for why the two planners still return different costs.
+
+### 1.6 Branching factor (AIMA 3.3.4; effective branching factor in AIMA 3.6.1)
+The branching factor b of LBA* is the number of primitives per state. From results/phase1_primitive_stats_step0.25.txt (mean over all 16 x K states (theta, v), before collision checks):
+
+| K | mean primitives per state b(K) | per speed level (v = 1, 2, 3, 4) | primitives in the control set |
+|---|---|---|---|
+| 1 | 24.00 | 24.00 | 384 |
+| 2 | 44.25 | 45.50, 43.00 | 1416 |
+| 3 | 50.00 | 45.50, 63.50, 41.00 | 2400 |
+| 4 | 51.75 | 45.50, 63.50, 60.00, 38.00 | 3312 |
+
+(Level 1 has 45.5 and not 72 because speed 1 can only stay or go up, and going up to speed 1.25 removes the sharpest geometries.)
+LBA* pays for every primitive at every expansion (it checks every trace). MeshA* expands cells: each extended cell has at most 8 regular successors plus the initial successors of primitives that end there, and primitives that share cells are checked once. So the question of RQ2 is how the runtime ratio changes as b(K) grows from 24 to 51.75. The jump is big from K = 1 to 2 and small after that; I write this down now so that a flat curve for K = 3 to 4 is not a surprise.
+
+### 1.7 Link to planning (AIMA 11 "Automated Planning", 26.5 "Planning and Control")
+- This is a motion planning problem (AIMA 26.5.2) solved by search over a discretised configuration space (AIMA 26.5.1). The (i, j, theta, v) lattice is the discretisation; the primitives are the actions.
+- MeshA* is a different problem formulation of the same problem (AIMA 3.1.2 "Formulating problems": an abstraction is valid if every abstract solution can be expanded into a real one; Theorem 3 and Algorithm 3 are exactly that check for the mesh graph). It changes the search graph, not the search algorithm (paper, section "On The Efficiency Of MeshA*": "MeshA* is not a new search algorithm, but the standard A* applied to a novel search space").
+- As in classical planning (AIMA 11.2.1 "Forward state-space search for planning", 11.3 "Heuristics for planning"), the work is a forward state-space search guided by a heuristic, and adding a state variable (speed) multiplies the state space by K. The mesh graph precomputation (numbering, transition table) is like compiling the action model once before planning.
+
+### 1.8 h as a relaxed-problem heuristic (AIMA 3.6.2) and the effective branching factor b* (AIMA 3.6.1)
+- Relaxed problem: drop the obstacles, the turning limits, the 16 headings and the speed rules, and let the robot fly in a straight line at the top speed s_K. The exact cost of that easier problem is d / s_K, which is our h. AIMA 3.6.2: the optimal cost of a relaxed problem is an admissible heuristic for the real one (the real problem has fewer moves), and it is consistent because it is an exact cost in the relaxed problem. (Our 1.4 caveat is only about stored numbers, not about this idea.)
+- Weakening with K: every instance starts at speed 1, but h assumes 1.75 at K = 4, so h is 1 / 1.75 = 0.571 of the K = 1 heuristic (about 43% weaker) for both planners. AIMA 3.6.1: a less accurate h gives a larger effective branching factor and more expansions. This effect is separated from the branching effect by the control run in section 7.7.
+- Effective branching factor b* (AIMA 3.6.1): if a search generates N nodes and the solution has depth d, b* is the number that solves N + 1 = 1 + b* + (b*)^2 + ... + (b*)^d. I compute it by bisection on [1, N] to 1e-6. For each solved run: LBA*: N = generated (pushed) nodes, d = number of primitives in the solution. MeshA*: two values, b*_cell with N = generated extended cells and d = number of extended cells on the path, and b*_prim with the same N and d = number of primitives (the second one is comparable with LBA*). This needs a new counter, generated_nodes, in `--stats-out`.
+
+## 2. Exact speed model
+
+### 2.1 Speed levels
+s_v = 1 + 0.25 (v - 1) cells per time unit, v = 1..K. So s = 1.00, 1.25, 1.50, 1.75. For a given K only levels 1..K exist; so the K = 2 model is a sub-model of K = 4, and the results across K are comparable.
+
+### 2.2 Turning limit per speed (yaw-rate rule)
+- For each 2D geometry g let kappa_max(g) be its largest curvature (1 / turning radius). The file has no curvature, so scripts/phase1_primitive_stats.py estimates it from the sampled trajectory points (heading change between neighbour samples divided by their distance). Estimated values go from 0 (straight lines) to 0.5295 (results/phase1_primitive_stats_step0.25.txt).
+- Rule: a primitive from speed v to speed v' may use geometry g only if max(s_v, s_v') x kappa_max(g) <= omega_max, with omega_max = s_1 x (largest kappa_max) = 0.5295. In words: speed times curvature is the yaw rate (how fast the heading turns), and the robot has a top yaw rate. Using the larger of the two speeds is the safe choice, because we do not track exactly where on the curve the speed changes.
+- So the minimum turning radius is R_min(v) = s_v / omega_max: it grows with speed, as the spec asks. At speed 1 every geometry is allowed, so K = 1 gives back all 24 primitives per heading.
+- Allowed geometries per heading (results/phase1_primitive_stats_step0.25.txt): speed 1: 24; speed 1.25: 21 to 22; speed 1.50: 20 to 21; speed 1.75: 18 to 20.
+- Why step 0.25. I ran the same script with s_v = v (step 1.0) and step 0.5 (results/phase1_primitive_stats_step1.0.txt, ..._step0.5.txt). Mean primitives per state for K = 1..4: step 1.0: 24, 36.75, 35.00, 30.00; step 0.5: 24, 42.75, 45.00, 43.88; step 0.25: 24, 44.25, 50.00, 51.75. With big steps the top speed allows almost only straight lines (speed 4 under step 1.0 keeps 4 to 8 of 24), so the number of primitives per state goes down again, which would make RQ2 meaningless. I did not try a lateral-acceleration rule (speed squared times curvature), because it cuts turning even faster than step 1.0; it can be a Phase 6 variant.
+- Honest note (review_2, spec change 3): I chose the step by looking at b(K), which is part of the outcome I study. That is a researcher degree of freedom. To check that the RQ2 result does not depend on it, Phase 5 runs step 0.5 as a sensitivity check on AR0304SR (all K, w in {1, 2}, N = 100, same seeds). Step 1.0 is not rerun because at speed 4 it leaves only 4 to 8 geometries.
+- Threat to validity (review_2, spec change 2): with reused geometries the speed dimension is "same curves, different cost, sharp curves removed at high speed". Most of the growth of b(K) is speed copies of identical traces; distinct geometries per state stay between 18 and 24. This is the case where MeshA* is strongest and upstream LBA* is weakest. The report will have a threat-to-validity paragraph saying this, and the LBA*-strong baseline (section 7.6) is the main answer to it.
+- The rule depends only on |curvature|, which does not change under the 90 degree rotations and mirror copies used to build the set, so the 16 headings stay symmetric.
+
+### 2.3 Average speed and cost
+- Inside a primitive the speed changes linearly in time from s_v to s_v' (constant acceleration). Then the distance is average speed times time, with average speed = (s_v + s_v') / 2. So the travel time is c = L / ((s_v + s_v') / 2) = 2 L / (s_v + s_v'). For v = v' this is simply L / s_v.
+- K = 1 gives exactly the paper's length cost, not just a scaled one: s_1 = 1, so c = 2 L / 2. In floating point, 2 L is exact (multiplying by 2 only changes the exponent) and dividing by 2.0 is exact, so c == L bit for bit. Also h = d / 1.0 == d. That is why I fixed s_1 = 1. With another s_1 all costs would be multiplied by 1 / s_1; the best path would not change, but rounding could change ties and so the counters.
+- Simplification (risk R11): a speed change is allowed on every primitive, also the 1-cell ones, so the implied acceleration (s_v'^2 - s_v^2) / (2 L) is largest on short primitives. I keep the default spec here; a "no speed change on primitives shorter than X" rule is used as one sweep in section 7.7, and the report will name this simplification (review_2, spec change 4).
+
+### 2.4 How primitives are generated (Phase 2)
+- Input: data/base_control_set.txt, which is the output of tools/Generating control set (Newton fit of cubic curvature spirals, file format of create_prims_file.py). I reuse these 384 geometries as they are. I do not rerun the Newton fit: it needs numpy and scipy (not installed), and reusing the exact geometries makes K = 1 identical to the paper.
+- For each geometry g (start theta, shift (di, dj), end theta', trace, L) and each speed pair (v, v') with v, v' in 1..K and |v - v'| <= 1 that passes the turning rule, write one 4D primitive: start abstract heading a = (v - 1) x 16 + theta, goal (di, dj, a' = (v' - 1) x 16 + theta'), same length, same trajectory points, same collision trace, plus new lines `start speed: v`, `goal speed: v'`, `cost is: c`.
+- Print format of `cost is:` (B-007 (1)): Python `repr(float)` (the shortest text that reads back to exactly the same double, up to 17 significant digits). The existing `length is:` lines are written the same way (f-string of a float, create_prims_file.py:66), and for K = 1 c == L as doubles, so the two lines have identical text. Test T4 checks this text equality for K = 1 and that `float(text) == 2 L / (s_v + s_v')` for every primitive.
+- The C++ loader ignores lines it does not know (src/KC_structs.cpp:99-167 only matches known prefixes), so the extra lines do not break the old parser. I will add a first line `speed levels: K` and check it against `--speeds`.
+
+### 2.5 Primitive IDs
+id_4D = id_2D + 1000 x p, where p is the index of the speed pair: p = 3 (v - 1) + d, with d = 0 if v' = v, 1 if v' = v + 1, 2 if v' = v - 1. The 2D IDs are 384..767 (< 1000), so IDs never collide, and for K = 1 (only (1, 1), p = 0) every ID is unchanged. Largest ID < 12 x 1000, so MAX_PRIM_ID becomes 12000.
+
+## 3. Extended cell and configuration in 4D
+
+### 3.1 Definitions (paper Definitions 1 to 5 with theta replaced by (theta, v))
+- Configuration Psi: a set of pairs (p, k), p a 4D primitive, k a step index along its collision trace, all with the same k (paper, "The Search Space").
+- Extended cell u = (i, j, Psi) (Definition 1). Its projection is still the 2D cell (i, j). Collision traces are still lists of 2D cells. Nothing about cells or collision checks changes.
+- Initial configuration (Definition 2), now keyed by (theta, v): Psi_(theta, v) = {(p, 1) : p starts at heading theta with speed v}. In code it is keyed by the abstract heading a.
+- Initial successor (Definition 3): when a primitive p in Psi takes its last step, the successor is the initial cell Psi_(theta', v') of p's end heading and end speed. Regular successor (Definition 4) and transition cost (Definition 5, now travel time) are unchanged.
+- What is new in practice: copies. Geometry g started at (theta, v) can appear up to 3 times in a bundle, once per end speed v'. The copies have the same trace, so they always step to the same cell and stay in the same configuration. Only at the last step do they split into up to 3 initial successors at the same cell, with different end speeds and different costs. MeshA* checks their shared cells once; LBA* checks each copy's trace separately. The upstream README (section "Effective Branching Factor") says the same in general: primitives that share a collision trace are one "indistinguishable group" for MeshA*, so their number does not change MeshA*'s work along the trace. This is the main reason I expect the speedup to grow with K.
+
+### 3.2 Mesh info file and numbering
+- File format unchanged (RECON.md section 2). The "theta" fields now hold abstract headings: section 1 and 2 have 16 x K lines, and ft in the Finals lines is the end abstract heading a'.
+- Numbering = Algorithm 4 with the loop over all 16 x K abstract headings (paper Theorem 5 still says every reachable configuration gets a number, its proof only uses regularity).
+- Transition table: same rows (di, dj, next, prim). A cell where copies end gets up to 3 rows with the same (di, dj), different next (Psi_(theta', v')) and different prim IDs.
+- Phase 2 tool: a standard-library-only copy of tools/Numbering configurations/run.py (numpy is missing), with sys.setrecursionlimit raised (the DFS also walks into initial successors, so it can go deep). Its first test: on data/base_control_set.txt it must reproduce data/base_mesh_info.txt.
+
+### 3.3 Expected configuration counts per K
+Fact (results/phase1_primitive_stats_step0.25.txt): in 2D every non-initial configuration belongs to exactly one start heading's bundle; bundle sizes are 52, 45, 78 (by heading class); total 880.
+Claim: for every K, the number of 4D configurations is at most 880 x K.
+Reason: fix a 4D bundle (theta, v). Walk any sequence of steps from its initial cell, and walk the same steps in the 2D bundle theta. The 4D configuration you reach is "the 2D configuration you reach, keeping only geometries allowed at speed v, each with its 1 to 3 copies". So it is a function of the 2D configuration. Different 4D configurations come from different 2D ones, so the bundle has at most as many configurations as the 2D bundle theta. There are K bundles per theta, so at most K x 880 in total (K = 4: at most 3520). The real number will be smaller at higher speeds (fewer geometries). Real counts come in Phase 2 from the numbering script.
+Consequence: MAX_CONFIGS = 1800 is too small for K >= 3. The plan is to size arrays from the file instead (RECON.md section 6, rows 1 and 2).
+
+## 4. The MeshA* heuristic in 4D (Definition 7)
+- Initial cell u = (i, j, Psi_(theta, v)): h(u) = h_LBA(i, j, theta, v) = d(i, j) / s_K.
+- Non-initial cell u: h(u) = min over (u0, c0) in Finals(u) of [h(u0) + c0] (Definitions 6 and 7). u0 is the initial cell where the primitive ends, c0 is its travel time. For copies of one geometry, h(u0) is the same (the heuristic does not depend on speed) and c0 differs, so the min picks the copy with the highest average speed.
+- Consistency of h (my proof, it is short; the paper only states it):
+  1. Initial u to non-initial successor u' (cost 0): every (u0, c0) in Finals(u') is a primitive that starts at u, so by consistency of h_LBA on that lattice edge, h(u) <= c0 + h(u0). Take the min: h(u) <= h(u').
+  2. Non-initial u to non-initial u' (cost 0): Finals(u') is a subset of Finals(u) (u' keeps only some of u's primitives, with the same end cells). A min over a subset is >= the min over the whole set: h(u) <= h(u').
+  3. Non-initial u to initial u' with primitive p (cost c_p): (u', c_p) is in Finals(u), so h(u) <= c_p + h(u').
+  4. Initial u to initial u' (cost c_p). This happens for primitives with only 2 trace cells, for example primitive 388 (the row `0 1 0 388` of config 0 in data/base_mesh_info.txt: config 0 -> config 0, cost 1.0). Both ends are initial, so h = h_LBA at both, and this is just a lattice edge: h(u) <= c_p + h(u') by section 1.3.
+  So h(u) <= cost(u, u') + h(u') on every edge, provided h_LBA is consistent (h-scale <= rho, section 1.4). Nothing here depends on 2D, so it holds in 4D.
+- The heuristic the code really uses is not the static h above (B-006 (2)). Three code rules depend on CLOSED, which grows during the search:
+  (R-a) in h, an end cell that is blocked or already closed gets distance 1e9 (src/KC_search_params.cpp:550-555), so that endpoint is effectively left out of the min;
+  (R-b) mesh_should_prune drops a non-initial cell when all its endpoints are blocked or closed (:262-304);
+  (R-c) the direct jump (:419-474): if exactly one endpoint is still valid, the code goes straight to it with the full primitive cost.
+  So h of a cell can only grow over time, and f values already stored in OPEN can be older (smaller) than the current h. Also h_M can drop on a zero-cost edge at h-scale 1.0 (section 1.4). So I do not use "h_M is consistent". Section 4.1 gives a proof that needs only (i) consistency of the scaled lattice heuristic h_rho and (ii) what the code really does.
+
+### 4.1 Bounded-cost theorem for the code (invariant proof; replaces the old "Key fact K", review_2 change 2)
+
+Notation. x = h-scale, rho = 0.99333, lambda = x / rho, w >= 1 = weight, W = w x max(1, lambda). The lattice heuristic used by the code is h_L = lambda x h_rho, where h_rho = rho x d / s_K is consistent (section 1.3). For an initial cell the code's h is exactly h_L (no dynamic rule touches initial cells, src/KC_search_params.cpp:521-523). For a non-initial cell n the code's h is h_dyn(n) = min over the endpoints e of n that were free and not closed when n was generated, of [c_e + h_L(e)], where c_e is the FULL cost of that primitive (:545). Stored f = g + w x h. g*(y) = optimal cost to state y.
+
+Two facts about the code that the proof uses:
+- F1 (corridor g). Every non-initial node gets g = g of the initial node whose expansion started its bundle (all moves inside a primitive cost 0, and the direct jump adds the full primitive cost only when it lands on the end cell). An initial state is expanded at most once (duplicates are dropped at pop, src/KC_searching.cpp:263-289). So every non-initial node of a bundle that starts at an expanded initial cell b has g = g(b).
+- F2 (on-path successor survives). Let P be a collision-free path and b -> b' one primitive of P (b, b' initial cells), with corridor cells m_1 .. m_k. If b is closed and b' is not closed, then OPEN contains a node of this segment, namely either some m_t with g = g(b) and with b' among its counted endpoints, or b' itself with g = g(b) + c_p. Reason: take the last closed node m_t on the segment (m_0 = b). When it was expanded, the code pushed m_(t+1) unless (1) the cell is blocked (no, P is collision-free), (2) mesh_should_prune said so (no: m_(t+1) is not closed, and its endpoint b' is free and was not closed then, because CLOSED only grows), or (3) the direct jump fired; then the unique valid endpoint is b' (b' is valid) and b' was pushed with g = g(b) + c_p. A pushed node leaves OPEN only by being popped, and then its state would be closed, which contradicts the choice of t. And at the generation time of m_(t+1), b' was free and not closed, so b' is inside the min of h_dyn(m_(t+1)).
+
+Invariant (I). At every pop, for every initial state y that is not yet closed and every optimal path P to y, OPEN contains a node n on P (a witness) with stored f(n) <= W x g*(y) + w x h_L(y), PROVIDED every initial cell closed so far satisfies g <= W x g*.
+Claim (C). Every initial cell x, when it is popped and closed, has g(x) <= W x g*(x).
+
+Proof by induction on the number of pops.
+- Base case. The first pop is the start s (the only node in OPEN), g(s) = 0 = g*(s). (C) holds.
+- Step, part 1 (witness exists). Assume (C) for all initial cells closed before this pop. Take a not-closed initial y and an optimal path P to y. Let b be the last closed initial cell on P (the start is closed) and b' the next initial cell on P (not closed, since b was the last). By F2 there is a witness n in OPEN on the segment b -> b'.
+  Case n = m_t (corridor cell): g(n) = g(b) <= W g*(b) (F1 and (C)). Its stored h is h_dyn(n) <= c_p + h_L(b') (b' is in the min, by F2; this covers the 1e9 rule and pruning, because they only remove endpoints that are blocked or already closed, and b' is neither). Consistency of h_rho along the lattice edges of P from b' to y gives h_rho(b') <= cost_P(b' -> y) + h_rho(y). So
+  f(n) <= W g*(b) + w c_p + w lambda cost_P(b' -> y) + w lambda h_rho(y) <= W (g*(b) + c_p + cost_P(b' -> y)) + w h_L(y) = W g*(y) + w h_L(y),
+  using W >= w (for the c_p term) and W >= w lambda (for the rest), and g*(y) = g*(b) + c_p + cost_P(b' -> y) because P is optimal.
+  Case n = b' (pushed by the direct jump, or a 2-cell primitive, or the normal last step): g(n) <= W g*(b) + c_p and h(n) = h_L(b'); the same chain gives f(n) <= W g*(y) + w h_L(y).
+  So (I) holds. The zero-cost drop of h_M does not matter here: the proof never compares h of a node with h of its successor; it only bounds the witness through its own on-path endpoint b'.
+- Step, part 2 (claim C for the popped node). Let x be the popped initial cell. Its stored f(x) = g(x) + w h_L(x). A* pops the smallest stored f, so f(x) <= f(n) for the witness n of x: g(x) + w h_L(x) <= W g*(x) + w h_L(x), so g(x) <= W g*(x). If x is non-initial, (C) says nothing and the induction hypothesis is unchanged. Done.
+- Goal. The goal test is at pop time (include/KC_astar.hpp:86). For the goal set G (any speed) take an optimal path to the nearest goal state y; h_L(y) = 0, so the witness has f <= W x C*(G), and the first goal popped has g = f <= W x C*(G).
+
+Result: cost <= w x max(1, x / rho) x C*. With x <= rho (0.99): cost <= w x C*, so at w = 1 the cost is optimal for both planners and LBA* and MeshA* are equal (Theorem 4). With x = 1.0: cost <= 1.0067 w x C* for both. Exact conditions: h_rho consistent on the lattice (section 1.3), no dynamic rule on initial cells, and dynamic rules that only remove blocked or closed endpoints. If any of these changes in Phase 4 or 6 (for example a new pruning rule), this proof must be checked again.
+Why this is not the textbook argument: the textbook proof needs f to never decrease along an edge (consistency). That fails for h_M at x = 1.0 on zero-cost edges, so the standard bounded-suboptimality argument cannot be used directly. The proof above uses the mesh structure instead (F1 and F2), and needs consistency only at initial cells, where h is the plain lattice heuristic.
+
+- Speed copies and the direct jump (B-007 (3)): rule R-c counts valid Finals entries, and speed copies of one geometry end in the same cell but in different end configurations, so they count as 2 or 3 entries. So for K > 1 the jump fires less often and MeshA* walks the corridor cell by cell instead. This is not a correctness issue, but it makes MeshA* slower at K > 1 and it will be visible in RQ2. Phase 6 idea: count distinct end cells instead; if only one end cell is valid, check the rest of the shared trace once and push all valid copies.
+- Cost per node: Finals(u) is now up to 3 times longer (copies), so each heuristic call loops over more entries. This is one of the main things RQ2 will show, and an obvious Phase 6 target (group copies by end cell, sort by cost and stop early).
+
+## 5. Optimality: extending Theorem 4 to (theta, v)
+
+Claim. Let s_a = (i_a, j_a, theta_a, v_a) and a goal set G (one state (i_b, j_b, theta_b, v_b), or the K states (i_b, j_b, theta_b, any v)). The least travel time of a collision-free 4D lattice path from s_a to G is equal to the least cost of a collision-free mesh path from u_a = (i_a, j_a, Psi_(theta_a, v_a)) to the initial cells of G. Algorithm 3 turns such a mesh path into an optimal 4D trajectory. So MeshA* and LBA* (both A* with the same consistent h) return the same cost at w = 1.
+
+Proof sketch, step by step:
+0. Rename. Replace (theta, v) by the abstract heading a = (v - 1) x 16 + theta. The 4D problem becomes the paper's problem with a heading set of size 16 K. This is the reduction the paper itself proposes in Appendix D for (x, y, phi, kappa). Now check the assumptions of the paper's "Problem Statement" for the new set:
+   - (P1) finite heading set: 16 K values. Holds.
+   - (P2) primitives start and end at cell centres with headings in the set: same geometries as the paper. Holds.
+   - (P3) at most one primitive between two discrete states: in the base set the 384 keys (theta, di, dj, theta') are all different (checked in Phase 1 with awk); v' is part of a', and for fixed (v, v') each geometry is written once. So the key (a, di, dj, a') is unique. Holds.
+   - (P4) regularity: the cost 2 L / (s_v + s_v') depends only on the primitive, not on (i, j). Holds.
+   - (P5) positive costs: L >= 1.0 and speeds > 0. Holds.
+   - (P6) traces are chains of 8-neighbour cells with at least 2 cells: same traces as 2D (run.py:97-109 asserts this). Holds.
+1. Lemma 1 (unique transition cost): unchanged. Its proof traces a primitive backwards and only needs (P3). Copies are distinct primitives with distinct end states, so they do not create a second primitive for the same pair of states.
+2. Theorem 2 (lattice path -> mesh path, same cost, same cells): unchanged (induction on the number of primitives, uses only Definitions 3 to 5).
+3. Theorem 3 (mesh path -> lattice path, Algorithm 3): unchanged.
+4. Theorem 4 for one goal state: unchanged (the two inequalities c'_opt <= c* and c* <= c'_opt).
+5. NEW: goal set. For "any speed", c*(G) = min over the K goal states of c*(g). Step 4 gives equality for each g, so the minima are equal. A* with a goal test that accepts any state of G finds the least cost to the set, as long as h does not overestimate the cost to the nearest goal; our h ignores speed, so this holds.
+6. NEW: heuristic. The cost changed (travel time), so the heuristic must be checked again: section 1.3 (h_LBA consistent for h-scale <= rho = 0.99333) and section 4 (Definition 7 stays consistent, including the initial -> initial edge and the dynamic rules of the code). With consistent h, A* without reopening is optimal on both graphs (AIMA 3.5.2), so both return the optimal cost of their graph, and by steps 4 and 5 these are equal. Precise claim (section 4.1): proved optimal and equal for h-scale <= 0.99333; at h-scale 1.0 both costs are within 1.0067 x C* (proved), and equality is expected but not proved.
+7. NEW (implementation): the code's extra rules only use Finals, the initial-configuration maps and CLOSED: terminal pruning (mesh_should_prune), the direct jump to a single valid endpoint, and the 1e9 rule. None of them uses the heading value itself, so they work the same with abstract headings. Numbering: Theorem 5 with 16 K start configurations.
+8. Caveat: float32 g values (src/KC_searching.hpp:46). In tests, "equal cost" means relative difference <= 1e-5 (reason in T7).
+
+## 6. Memory (B-001 and Professor change #2)
+
+### 6.1 What uses memory today
+- The closed bitset: 1200 x 1200 x 1800 / 8 = 324,000,000 bytes for every search of every planner (src/KC_searching.cpp:174-177). If MAX_CONFIGS were just raised to the K = 4 bound (3520), it would be 633,600,000 bytes (results/phase1_memory_estimate.txt), also for LBA*.
+- Search nodes: MyHEAP pool (starts at 100000, doubles). LBA* keeps every expanded node; MeshA* deletes non-initial nodes after expansion but OPEN can hold many duplicates.
+- Mesh info tables: transition rows and Finals rows per configuration (grows with K).
+
+### 6.2 Plan
+1. Size the bitset from the real map (height x width) and the real number of layers: 16 K for LBA* and LazyLBA*, number of configurations for MeshA*. The index formula must change with it (B-007 (2)): today index_in_closed uses the 1200 x 1200 strides and asserts layer < MAX_CONFIGS (src/KC_searching.cpp:193-204); with a smaller array that would go out of range. New: index = layer x (H x W) + i x W + j, computed in 64-bit, with the asserts i < H, j < W, layer < L (L = number of layers of this planner), and the same change in was_expanded (:250-255). The bitset just packs the same bits closer, so search order and counters do not change (test T1). Test T13 checks the bounds with a state in the last row, last column and last layer. Estimates with the 880 K upper bound (results/phase1_memory_estimate.txt): MeshA* on Labyrinth (1024 x 768) 86,507,520 bytes at K = 1 and at most 346,030,080 bytes at K = 4; on 512 x 512 maps at most 115,343,360 bytes at K = 4; LBA* at K = 4 on Labyrinth 6,291,456 bytes.
+2. Per-planner memory, written by `--stats-out`, as three separate numbers (review_2 change 5). RQ3 conclusions use only (c); (a) and (b) are shown as the cost of this implementation.
+   (a) fixed_table_bytes: memory of the precomputed tables, the same for every search with a given K. Computed by the program from counts: (number of transition rows) x sizeof(tuple of 4 ints) + (number of Finals rows) x sizeof(tuple of 5 ints) + (number of configurations) x 3 x sizeof(std::vector) for MeshInfo, plus (number of primitives) x (sizeof(Primitive) + 2 x 4 bytes x trace length) for the control set. Reported for LBA* (control set only) and MeshA* (both).
+   (b) bitset_bytes: the dense closed bitset, exactly ceil(H x W x L / 8). This depends on the data structure (16 K layers for LBA*, the config count for MeshA*), not on the search, so it is not used for RQ3 claims.
+   (c) search_memory_bytes = peak_live_nodes x bytes_per_node + closed_count x 8. peak_live_nodes = the maximum, over the search, of (nodes taken from MyHEAP and not yet returned), updated at every allocation; bytes_per_node = sizeof(SearchNode) + sizeof(Vertex), printed by the program; closed_count = number of add_to_closed calls (each state is closed once), reported split into initial and non-initial cells. 8 bytes is the size of one packed 64-bit key (layer, i, j) in an ideal hash set; this is the memory a CLOSED list needs if it stores only the states it has seen. Real hash sets need more per entry, but the same constant is used for all planners, so the comparison is fair. I also report closed_count_initial x 8 alone, because the paper's Memory section says only initial cells must be kept.
+   Also reported: peak_open_size, generated_nodes, kept_expanded_nodes.
+3. Cross check: run one planner per process (`--planner`) and record peak RSS with `/usr/bin/time -l`. After step 1 the RSS is no longer hidden behind a fixed 324 MB block, so it becomes a meaningful sanity check.
+
+## 7. Experiment protocol (Professor changes #1 and #3)
+
+### 7.1 Maps
+The paper's 4 maps are AR0304SR, ht_0_hightown, Moscow_0_512 and Labyrinth. Evidence: (a) Table 2 of the paper lists exactly these four; (b) Appendix C says "The initial four maps were chosen for the main paper because they are representative of these different geometries (city, maze, mixed, etc.)"; (c) the paper says "over 25,000 instances in total", and the upstream res/ headers give 4020 + 4200 + 5490 + 12000 = 25710 for these four maps. AR0307SR also has res/ files but is not in the paper's tables, so I do not use it.
+Sizes (maps/*.map): AR0304SR 512 x 512, ht_0_hightown 514 x 514, Moscow_0_512 512 x 512, Labyrinth 1024 x 768 (height x width).
+Labyrinth (B-002): I sample only from Tests 0 to 10142 of the w = 1 file, the complete ones. Their start and goal states are identical to the first 10143 tests of the complete w = 2 file (checked with diff in Phase 1).
+
+### 7.2 Instances
+- Source: the paper's own instances, start and goal (i, j, theta) copied from res/<map>_..._w1_R0_A0.txt, as in Phase 0.
+- Only instances that upstream solved at w = 1. Reason: solvability does not depend on K here. Any 2D path is also a 4D path at constant speed 1 (all geometries are allowed at speed 1, and v = 1 -> 1 is always allowed), and every 4D path projects to a 2D path with the same cells. So unsolvable instances would only waste the time budget (Phase 0: some of them search the whole map).
+- Start speed v = 1, goal any speed. This gives the same task for every K.
+- Sampling, stratified by path length (review_2 change 4): the scen file's first column is the MovingAI bucket (bucket = floor(optimal grid distance / 4)); test index t comes from scen line t // 3. Per map I split the solved instances into 4 strata by the quartiles of the bucket, and draw N / 4 from each with random.Random("8700:<map>:<stratum>").sample, then sort. Indices and strata are saved in results/. All ratios are also shown per stratum.
+- N: target 200 per map (800 instances). Rule: Phase 5 starts with a pilot of 10 instances per map for every (K, w). If the projected full run takes more than 24 hours of wall time with 4 workers, N drops to 150, then 100 per map. The pilot numbers and the chosen N go into results/.
+- Extra small set for correctness only (not for speedup): 20 instances per map with random start speed and fixed goal speed (seed 8702), w = 1.
+
+### 7.3 Settings
+- K in {1, 2, 3, 4}; w in {1, 2, 5} (w = 1 for RQ1 and optimal cost, two larger weights as the Professor asked; 10 is skipped to save time and because the paper's trends are already clear at 5).
+- Planners: LBA*, LazyLBA*, MeshA* (same three as the paper), plus LBA*-strong (section 7.6, review_2 change 1).
+- Seeds: 8700 instance sampling, 8701 bootstrap, 8702 extra correctness set. All saved in results/ with the data.
+
+### 7.4 Time limit (the code has none today)
+- 60 s of CPU time per planner per instance, measured like the existing search time (clock()).
+- Implementation: `--time-limit S` in the C++ A* loop (check clock() every 1024 iterations; stop and report status "timeout"). Each planner runs in its own process (`--planner`), so a slow LazyLBA* can no longer take time from MeshA*. The Python driver also kills a process after 180 s of wall time as a safety net (status "killed").
+- A timeout counts as "not solved by this planner". The timeout rate (timeouts / instances) is reported for every (map, K, w, planner) cell in the main text.
+- Timeout-rate rule (review_2 change 4): if the pilot shows more than 10% timeouts in any cell, before the main run I first raise the limit to 180 s; if the projected total runtime then exceeds the budget, I lower N (200 -> 150 -> 100). The pilot results and the projected total runtime (number of planner runs x pilot mean time per run, per cell) are written to results/ before the main run starts. At N = 200 the main grid is 200 x 4 maps x 4 K x 3 w x 4 planners (LBA*, LBA*-strong, LazyLBA*, MeshA*) = 38,400 planner runs (28,800 with the original three planners).
+
+### 7.5 Statistics
+- Two views, both in the main text. (1) Solved by both: runtime ratios on instances solved by both planners of the pair (B-004). (2) Censored: every instance solved by at least one planner of the pair, with a timed-out run given time = limit. If the baseline timed out, the ratio t_MeshA* / limit is an upper bound on the true ratio (a lower bound on the speedup); if MeshA* timed out, the ratio is a lower bound. The counts of each kind are reported next to the medians. View (2) prevents dropping the hardest instances, where MeshA* may gain most.
+- Per (map, K, w): solved count and timeouts per planner; median and IQR (25th to 75th percentile) of runtime per planner; per-instance ratio r = t_MeshA* / t_LBA* (the paper's "relative runtime", Figure 4) with its median, IQR and a bootstrap 95% interval of the median (10000 resamples, seed 8701). Speedup = 1 / median r.
+- Same for MeshA* vs LazyLBA*, and checked cells MeshA* / LazyLBA* (paper Figure 5).
+- Significance test: Wilcoxon signed-rank test on the paired values log t_LBA* - log t_MeshA*, two-sided, alpha = 0.05, Holm correction over the 4 x 4 x 3 = 48 (map, K, w) cells. Why Wilcoxon: the data are paired (same instance for both planners), runtimes are very skewed (Phase 0: means far above medians), so a paired t-test's normal assumption is not reasonable; Wilcoxon only uses the signs and ranks of the differences. Using log makes it a test about the ratio, which is what the paper reports. Zero differences are dropped; the normal approximation with tie correction is fine for n >= 25. scipy is not installed, so I will write it with the standard library and the Tester checks it on a textbook example (T15).
+- RQ2 trend: pre-registered in section 7.7.
+- RQ1: at w = 1, count of instances where the costs differ by more than 1e-5 relative (expected 0), and the largest difference.
+- Costs at w > 1: median cost relative to the w = 1 cost (like paper Table 2).
+- Timing noise: at most 4 parallel workers (the M3 Pro has 5 performance cores, results/env.txt); the four planners of one instance run back to back on the same worker; 5% of the runs are repeated to measure run-to-run variation.
+
+### 7.6 LBA*-strong baseline (review_2 change 1)
+A second LBA* that a careful implementer would write. Same A*, same OPEN, same heuristic, same costs, so the same optimal costs; only the successor loop changes:
+1. Cheap checks first: for each primitive, check that the end cell is inside the map and the end state is not closed before checking its trace (upstream checks the trace first, src/KC_search_params.cpp:128-132).
+2. Each geometry once per expansion: the primitives of a state are grouped by their 2D geometry (the 2D ID, id_4D mod 1000, section 2.5; copies of one geometry differ only in end speed). For each group, if at least one copy passes step 1, check the shared trace once; if it is free, push every copy whose end state is not closed.
+checked_cells counts each trace check once. In 2D (K = 1) there are no copies, so only change 1 applies. Flag: `--planner lbastrong`. 2D mode and `--planner lba` stay exactly upstream (T1).
+Phase 5 runs it in the main grid. Every speedup table and the RQ2 test are given against both LBA* and LBA*-strong. If the growth of the speedup with K disappears against LBA*-strong, I will report that as a main finding: it would mean that MeshA*'s extra gain with speed comes from sharing identical traces, which a smart lattice planner can also do, and not from the cell-by-cell search itself.
+Tests: T17 (new): on the T7 instances, LBA*-strong cost equals LBA* cost (1e-5) and its solved flag is equal; its checked cells are <= LBA*'s.
+
+### 7.7 RQ2 design: separating b from K and from heuristic strength (review_2 change 3)
+K changes four things at once: primitives per state b, the number of states (16 K headings), the number of configurations, and the heuristic (d / s_K). To separate them:
+- Sweep A, fixed K = 4, geometries change: omega_max in {0.75, 1.0, 1.5} x 0.5295. States, configurations bound and heuristic (s_K = 1.75) stay fixed; the number of distinct geometries per state changes.
+- Sweep B, fixed K = 4, only copies change: speed change allowed on (all primitives) / (primitives with L >= 5) / (primitives with L >= 8). Distinct geometries per state and the heuristic stay fixed; the number of speed copies per state changes. (This is also the R11 check.)
+- Control C, heuristic only: K = 1 with h-scale 1 / 1.75 = 0.5714. Same graph as K = 1, heuristic as weak as at K = 4. The change from K = 1 to Control C is the heuristic effect alone.
+- Sweeps A, B and Control C run on AR0304SR and ht_0_hightown, w in {1, 2}, N = 100 per map (stratified, seed 8700), all four planners.
+- For every run and planner I report: mean primitives per state b (from the control set file, as in section 1.6), mean distinct traces per state, and b* (section 1.8). The exact b values for sweeps A and B are computed in Phase 2 by scripts/phase1_primitive_stats.py extended with these two options (not guessed here).
+Pre-registered hypothesis and test (fixed before Phase 5):
+- H1: the median per-instance speedup of MeshA* over the baseline increases with b. Main grid: b(K) increases with K (24.00, 44.25, 50.00, 51.75), so H1 predicts a trend in K.
+- Test: Page's trend test (Page's L) on per-instance log r over the ordered levels K = 1, 2, 3, 4 (blocks = instances solved by both planners at all four K, ranks within each block). One-sided (the alternative is "speedup increases with K"), alpha = 0.05, Holm correction over the 4 maps x 3 weights x 2 baselines = 24 tests. Normal approximation of L (fine for 100 or more blocks), written with the standard library and checked in T15 on a textbook example.
+- Secondary (reported, not used for the decision): Spearman correlation between b and log r over all (instance, level) pairs; the same Page test on sweeps A and B (levels ordered by b) and the censored view of section 7.5.
+- H1 counts as supported for a (map, w, baseline) cell only if the Page test rejects after Holm and the median speedup at K = 4 is larger than at K = 1.
+
+## 8. "Same as upstream" (Professor change #4)
+
+Definition (three levels):
+- Level A, required, automatic. New binary, 2D mode (no `--speeds`): for every row of results/baseline_2d.csv, the result file must equal the Phase 0 raw file in results/baseline_2d_raw/ in every line except the time lines: solved, expansions, collision checks, cost, length, AOL, primitive sequence. Also the README example (w = 8) must give the Phase 0 numbers.
+- Level B, required, automatic. 4D mode with K = 1 (`--speeds 1`, start and goal with v = 1, goal speed 1): (a) with data/base_control_set.txt and data/base_mesh_info.txt, and (b) with the Phase 2 generated K = 1 files, the same costs, expansions and checked cells as Level A. For (b), the generated K = 1 mesh file should be identical to data/base_mesh_info.txt (cmp). If the generator numbers configurations in a different order, (b) may differ in counters but not in costs; then that is reported, and (a) stays the hard check.
+- Level C, information only. Against the paper's res/ files: costs and solved flags equal; counters may differ.
+
+Why counters differ from the paper's files (tie-breaking). OPEN is a std::priority_queue ordered only by f (NodeCompare, src/KC_searching.cpp:150-157: `return n1->f > n2->f;`). There is no second key. When several nodes have the same f, which one is popped first depends on how the library's heap moves elements around, and the C++ standard leaves this open. Our build uses libc++ (Apple clang 17, results/env.txt), the paper's build used GCC with libstdc++, so ties come out in a different order. Different order means different nodes get closed first, so expansions and checked cells change, but the optimal cost cannot change. Evidence from Phase 0: MeshA* has many more ties than LBA*, because all moves inside a primitive cost 0 and its f often stays constant along a bundle (the code says so at src/KC_search_params.cpp:312-320), and indeed MeshA* expansions match upstream on only 6/40 instances at w = 1, against 29/40 for LBA* (STATUS.md). A smaller possible source: float rounding can differ between compilers (for example fused multiply-add), which can turn a near-tie into a different order. I have not measured this one.
+
+## 9. CLI design and "never break 2D mode"
+
+New flags (all optional):
+- `--speeds K` (1..4). Turns on 4D mode. Then `--start "i j theta v"` (v in 1..K) and `--goal "i j theta v"` (v = 0 means any speed, 1..K fixed). The control set file must say `speed levels: K`.
+- `--planner all|lba|lbastrong|lazylba|mesh` (default all: the current three planners in the current order LazyLBA*, LBA*, MeshA*; lbastrong only when asked).
+- The time limit is checked in the same AstarSearch loop (include/KC_astar.hpp:104-131) that all planners share, so it works the same for every planner (review_2, spec change 5).
+- MeshA* goal test with goal speed "any": at pop time, config -> abstract heading a (theta_by_initial_config) -> theta = a mod 16 (and v = a / 16 + 1 only when the goal speed is fixed) (review_2, spec change 6).
+- `--time-limit S` (default 0 = no limit, the current behaviour).
+- `--h-scale x` (default 1.0; 0 gives Dijkstra; for tests).
+- `--stats-out FILE` (default none): writes the memory and status metrics of section 6.2 to a separate file, so the normal result files keep their exact format.
+
+Example: `./mesh_astar --mode single --speeds 4 --map maps/AR0304SR.map --prim data/speed/K4_control_set.txt --mesh data/speed/K4_mesh_info.txt --start "340 151 3 1" --goal "350 152 15 0" --planner mesh --time-limit 60 --stats-out res/x_stats.txt --out-prefix res/x_ --weight 1`
+
+How 2D mode stays safe:
+- Without new flags, every code path computes exactly what it computes today: number of layers = 16, cost() = length (no `cost is:` line in the 2D files), h divided by 1.0 (exact), same push order. The only change on this path is the smaller bitset (same bits, smaller array).
+- Benchmark mode stays as it is.
+- Tests T1 (Level A) and the Phase 0 tests run on every Tester gate from Phase 4 on. A failing T1 blocks the gate.
+
+## 10. Test plan and risks
+
+### 10.1 Tests the Tester can implement (tests/, plain unittest)
+- T1 2D regression (Level A): rebuild, rerun all 80 (instance, weight) pairs of results/baseline_2d.csv and the README example; compare with the Phase 0 raw files, ignoring time lines.
+- T2 K = 1 equivalence (Level B, both variants).
+- T3 Numbering tool on the base set reproduces data/base_mesh_info.txt.
+- T4 4D control set, for each K: number of primitives as in results/phase1_primitive_stats_step0.25.txt (384, 1416, 2400, 3312); every primitive has |v' - v| <= 1; turning rule holds; cost == 2 L / (s_v + s_v') (and == L for K = 1); keys (a, di, dj, a') unique; trace and length identical to the source geometry; ID formula of 2.5.
+- T5 4D mesh info, for each K: 16 K initial configurations; config count <= 880 K; every next ID exists; prim_id >= 0 exactly when the successor is initial, and then the primitive really ends at that shift; Finals shifts match the traces.
+- T6 Heuristic: for every 4D primitive, c >= 0.99333 x chord / s_K (consistency of the scaled h). With factor 1.0, exactly 28 primitives per K must fail, and they must be the v = v' = K copies of the 28 straight primitives (section 1.4).
+- T7 RQ1, MeshA* cost == LBA* cost at w = 1, >= 200 random instances per K (K = 1, 2, 3, 4), seed 8704.
+  Instances (written to tests/data/ with the seed, so they can be rerun): 100 per K on 64 x 64 crops of the 4 paper maps (25 per map): crop corner uniform over the map, start and goal cells uniform over the free cells of the crop, theta uniform in 0..15, start speed uniform in 1..K, goal speed "any" for half of them and uniform in 1..K for the other half. Plus 100 per K that are short paper instances: scen lines of the 4 maps with scen distance <= 30 (25 per map, uniform), headings from the upstream w = 1 file, start speed uniform in 1..K, goal any speed. Unsolvable ones are kept.
+  Runs: LBA*, LazyLBA*, MeshA* at h-scale 0.99 and 1.0; Dijkstra (h-scale 0) on the 100 crop instances.
+  Pass rule: (a) the solved flag is the same for all planners and settings; (b) at h-scale 0.99, for every solved instance |c_MeshA* - c_LBA*| <= 1e-5 x c_LBA*, same for LazyLBA*, and the same against Dijkstra; (c) at h-scale 1.0, any instance that breaks (b) must pass (b) at 0.99 and must be within 1.0067 x the Dijkstra or 0.99 cost (section 4.1); the count of such instances and the worst measured ratio are reported (expected 0 and 1.0). Why 1e-5: g is float32 (about 7 significant digits, relative step 6e-8); a path has at most a few hundred primitives, so two different equal-cost paths summed in float32 can differ by about 1e-5 relative in the worst case; a real difference in optimal cost is at least the difference between two primitive costs, which is far larger.
+- T7b Python prototype vs C++ (Phase 3): the 100 crop instances of T7 for every K at w = 1 and h-scale 0.99, plus the 40 Phase 0 baseline instances for K = 1. Compared fields: solved flag (must be equal), path cost (relative difference <= 1e-4, because Python sums in double and C++ in float32), and the cost of the C++ path recomputed in Python from its primitive IDs (relative <= 1e-4). Also: the Python mesh numbering gives the same configuration count and the same transition table as the mesh file used by C++ (T3). Expansions are not compared (tie-breaking differs, section 8).
+- T8 Path check (all solved T7 and T16 instances and a Phase 5 sample): from the primitive IDs, rebuild the path; the first primitive starts at the start state including the start speed; consecutive primitives connect (end state = next start state, including speed); speed changes by at most 1 per primitive; all trace cells free and inside the map; sum of costs = reported cost (relative 1e-5); the last state is in the goal set (and has the goal speed when it is fixed).
+- T9 Weighted bound: for w in {2, 5}, cost <= w x (w = 1 cost) on every instance.
+- T10 Determinism: same command twice gives identical counters.
+- T11 CLI errors: `--speeds` with a 3-integer state, v out of range, K not matching the file: clear error, non-zero exit.
+- T12 Time limit: a hard instance with `--time-limit 0.01` gives status timeout, exit 0, and is not counted as solved.
+- T13 Memory metric: bitset_bytes equals the formula; peak_live_nodes > 0.
+- T14 No em dash (exists already).
+- T15 The Wilcoxon, bootstrap, Page's L and b* (bisection) code give the textbook answer on small worked examples.
+- T16 Unsolvable instances (B-005 (1)), for each K = 1..4 and w in {1, 2}, seed 8703:
+  (a) walled goal: a 64 x 64 empty map with a closed square ring of obstacles (1 cell thick, inner side 9) around the goal cell; start outside the ring; 5 random starts and headings per K;
+  (b) start pocket: the same ring around the start cell, goal outside; 5 per K;
+  (c) real ones: the upstream-unsolved paper instances of Phase 0 (AR0304SR 1584 and 3438, ht_0_hightown 272, 874, 1468, 1469, 2064, 2152, 3207, 4179) with start speed 1 and goal any speed. They must stay unsolved for every K, because solvability does not depend on K (section 7.2).
+  Expected for LBA*, LazyLBA* and MeshA* (and the Python prototype in Phase 3): `Solved: No`, `Path Cost: -1`, empty primitive sequence, exit code 0, no timeout (with no time limit). For (c), and for any instance where the ring makes the reachable region small, LBA* and MeshA* must agree on Solved: No.
+
+- T17 LBA*-strong (section 7.6): on the T7 instances, same solved flag and same cost (relative 1e-5) as LBA*, checked cells <= LBA*'s; with K = 1 only the check order differs.
+- T18 Memory metrics (section 6.2): fixed_table_bytes, bitset_bytes and search_memory_bytes are printed separately and match their formulas on one small instance; closed_count equals closed_count_initial + closed_count_noninitial.
+
+### 10.2 Risks
+- R1 numpy and scipy are not installed, so the upstream Python tools cannot run. Plan: standard-library-only scripts. If the user prefers, they can install numpy and scipy themselves (I will not install anything without asking).
+- R2 Python recursion depth in the numbering DFS (it walks into other bundles through initial successors). Plan: raise the limit or make it iterative, and test T3.
+- R3 Stored lengths slightly below the chord (section 1.4): tiny inadmissibility. Plan: T6, T7 with `--h-scale`.
+- R4 float32 g values and ties: costs equal only up to rounding. Plan: relative tolerance 1e-5.
+- R5 Runtime at K = 4 on Labyrinth (the upstream w = 1 median is already 5.485 s for LBA* on Labyrinth on the authors' machine, results/phase1_upstream_runtime_summary.txt). Plan: time limit, pilot, N rule.
+- R6 Fairness: the copies share traces, which helps MeshA*. This is the real structure of the speed problem, not a trick, but I will say it clearly. Also, upstream LBA* checks the whole trace before it checks if the end state is closed (src/KC_search_params.cpp:128-132), which inflates its checked cells. I keep the upstream baseline for comparability with the paper and, since review_2, also run LBA*-strong (section 7.6) in the main Phase 5 grid, so the speedup is never reported only against a weak baseline.
+- R7 kappa_max is a numerical estimate; a geometry near a threshold could flip. It is deterministic and recorded, and only the order matters.
+- R8 Memory: MeshA* bitset up to about 346 MB on Labyrinth at K = 4 with 4 workers: fits in 36 GB (results/env.txt).
+- R9 Timing noise from efficiency cores and parallel runs. Plan: 4 workers, paired runs, 5% repeats.
+- R10 K = 1 identity of generated files may fail if numbering order differs. Plan: Level B (a) as the hard check.
+- R11 Acceleration simplification (section 2.3).
+- R12 b(K) grows only from 50.00 to 51.75 between K = 3 and 4, so the RQ2 signal may be flat there. Plan: report b(K) and per-level b next to the speedup.
+
+### 10.3 Improvement ideas for Phase 6 (RQ3, not part of the base)
+Group copies in Finals by end cell and sort by cost (cheaper heuristic per node); turn on the upstream "corridor skipping" successor version (src/KC_search_params.cpp:306-404); LBA* closed check before trace check; tie-breaking toward larger g in 4D mode only; a speed-aware admissible heuristic (time to the goal when you can only speed up one level per primitive); compact closed set (hash set) for MeshA* if the bitset grows too much.
+
+## 11. Why LBA* and MeshA* costs differ at w = 8 but not at w = 1 (Professor change #5)
+
+README task on Labyrinth, start (124, 180, 4), goal (631, 742, 0):
+- w = 1: LBA*, LazyLBA* and MeshA* all cost 1267.14 (results/phase1_readme_task/w1/, run in Phase 1).
+- w = 8: LBA* and LazyLBA* 1501.56, MeshA* 1604.46 (results/phase1_readme_task/w8/, copied from res/phase0/). That is 118.5% and 126.6% of the optimum, both far below the guarantee 8 x 1267.14 = 10137.12.
+
+Plain explanation. Weighted A* only promises "at most w times the optimum" (AIMA 3.5.4). Inside that range, which path it returns depends on which nodes look best during the search, and that depends on the search graph and on h. At w = 1 there is only one possible answer, the optimal cost, so the two planners must agree (Theorem 4). At w = 8 they are two different searches:
+- LBA* evaluates h only at the end of each primitive: f = g + 8 x d(end) / 1.
+- MeshA* evaluates h at every cell, and its h for a cell inside a primitive is the primitive's own cost plus the distance from its end (Definition 7). The code multiplies that whole value by w (src/KC_search_params.cpp:566-568), so the remaining primitive cost is also multiplied by 8. So MeshA* judges partial primitives much more greedily and drops them earlier. That is why it is faster at w > 1, and also why its paths get worse faster as w grows. The paper says the same (section "Empirical Evaluation", and Table 2: for example on Labyrinth at w = 10, LBA* 112.3% and MeshA* 128.6% of optimal).
+
+## Oral exam notes, Phase 0 (answers to review_1.md questions, in my own words)
+
+Q1. Why equal costs at w = 1 but 1501.56 vs 1604.46 at w = 8?
+At w = 1 both are A* with a consistent heuristic, so both return the optimal cost, and Theorem 4 says the optimal cost is the same in both graphs (1267.14 for this task). At w = 8 weighted A* only promises a cost between C* and 8 C*. Many paths are inside that range. Which one you get depends on the order in which nodes are expanded. LBA* looks at h once per primitive; MeshA* looks at h at every cell, and its h already includes the cost of the primitive it is in, times w. So the two searches are guided differently and stop at different good-enough paths. Both are well inside the bound.
+
+Q2. What is an extended cell?
+It is a grid cell plus a list of the primitives that pass through that cell and how far along each one is: u = (i, j, Psi), Psi = {(prim, k)}. A lattice state (i, j, theta) is a cell plus one heading, and expanding it means trying all 24 whole primitives. An extended cell is one step of a whole bundle of primitives that so far went through the same cells. If the cell is blocked, all those primitives die with one check. The special "initial" extended cells, where Psi holds all primitives that start with heading theta, are exactly the lattice states. Same optimal cost because every primitive path becomes a cell-by-cell mesh path with the same cost and the same cells, and back (Theorems 2 and 3); costs are only paid when a primitive ends, and Lemma 1 says that cost is well defined.
+
+Q3. Why do counters differ from upstream while costs match?
+The priority queue orders only by f; there is no tie-breaking rule. When many nodes have the same f, the standard library heap decides the order, and Apple's libc++ and GCC's libstdc++ do it differently. So different nodes are expanded first, which changes expansions and checked cells, but A* with a consistent heuristic always returns an optimal path, so the cost cannot change. MeshA* has many more ties (zero-cost moves inside primitives), which is why its counters match upstream much less often (6/40 vs 29/40).
+
+Q4. MeshA* expands about 6 times more nodes but is faster. Why, and what changes with speed?
+Total time is about (number of expansions) x (work per expansion). An LBA* expansion handles 24 whole primitives and checks all their cells (that is why LBA* checks about 26 million cells on average on the solved baseline instances, MeshA* about 1.6 million, results/baseline_2d_summary_solved_only.txt). A MeshA* expansion handles one cell: at most 8 neighbours, one cell check each, a table lookup. So MeshA* does many cheap steps instead of few expensive ones. With speed levels the number of primitives per state grows (24 to 51.75 mean, section 1.6), so the LBA* expansion gets about twice as expensive, and copies of the same curve are checked again and again. MeshA* still moves one cell at a time and checks shared cells once. But its heuristic loops over more primitives per cell, and there are more configurations. So I expect the speedup to grow with K, but not without limit; that is exactly RQ2.
+
+Q5. Is the heuristic admissible and consistent? What does each buy? What about w > 1?
+Yes (section 1.3): a primitive's length is at least the straight line between its ends, and the straight-line distance obeys the triangle inequality, so h(s) <= c(s, s') + h(s'), and at the goal h = 0. One honest caveat: 28 stored lengths are up to 0.67% shorter than the straight line because of the fitting tolerance, so strictly it is consistent only after scaling by 0.99333. Admissible buys optimality of A* when duplicates are handled by reopening; consistent buys more: the first time a state is expanded it already has its best cost, so a graph search that never reopens (our code) is still optimal (AIMA 3.5.2). With w > 1, w x h is no longer admissible, so optimality is lost, but the cost stays within w times the optimum (AIMA 3.5.4), also without reopening for a consistent h (Chen and Sturtevant 2021, cited by the paper). For our code the exact statement, including MeshA*'s dynamic heuristic, is section 4.1: cost <= w x max(1, x / 0.99333) x C* for h-scale x.
+
+## Oral exam notes, Phase 1 (answers to review_2.md questions, in my own words)
+
+Q1. A straight primitive with L slightly below its chord, at v = v' = K, pointing at the goal.
+Say the chord is 8 and the stored length is L = 7.9903. Pointing at the goal means d(s) = 8 + d(s'). The edge cost is c = L / s_K, because both speeds are the top speed. Then h(s) - h(s') = 8 / s_K, but c = 7.9903 / s_K is smaller, so h(s) > c + h(s'): consistency breaks by 0.0097 / s_K. With h-scale 0.99 the drop in h is 0.99 x 8 / s_K = 7.92 / s_K, which is below c, because every stored length is at least 0.99333 times its chord. Every other speed pair of the same geometry is fine because its average speed is at most s_K - 0.125, so its cost is at least L / (s_K - 0.125). Since (s_K - 0.125) / s_K <= 0.93 < 0.99333 (for K >= 2), that cost is already bigger than chord / s_K. For K = 1 there is only the one pair, (1, 1).
+
+Q2. LBA* at h-scale 1.0: cost <= 1.0067 x C*, without reopening. And why not the same short argument for MeshA*.
+For LBA*, h = d / s_K = (1 / rho) x h_rho, and h_rho is consistent. So LBA* is weighted A* with weight 1 / rho on a consistent heuristic. Proof idea (section 4.1 with no corridor cells): by induction, every closed state has g <= (1 / rho) g*. For a not-closed state y on an optimal path, the first not-closed state n on that path has a closed parent with good g, so f(n) <= (1 / rho) g*(y) + h(y). The popped y has f(y) <= f(n), so g(y) <= (1 / rho) g*(y). This works because h only drops by at most (1 / rho) x the edge cost, and the edge cost is positive. MeshA* has zero-cost edges from an initial cell to its first corridor cell. On such an edge h_M can drop (the straight copy of Q1 inside h_M), and with c = 0 there is nothing to absorb the drop, so "f never drops more than (1 / rho) x c" fails. My proof avoids this: it never compares h along an edge. It picks a witness node on the optimal path and bounds its f through its own on-path endpoint, using that all corridor cells share the g of their start cell and that h at initial cells is the plain lattice heuristic. That gives the same bound, 1.0067 x C*, for MeshA*.
+
+Q3. If LBA* checks each geometry once per expansion, what happens to the speedup?
+I predict that the speedup still exists but grows much less with K, maybe not at all. Most of the growth of b from 24 to 51.75 is speed copies with the same trace. LBA*-strong checks such a trace once, so its collision work grows with distinct geometries (18 to 24 per state), not with copies. What LBA*-strong still pays per copy is the heap work (each copy is a separate state pushed into OPEN), and MeshA* pays that too at the end cells. So what is left of MeshA*'s advantage would come from its real idea: judging bundles cell by cell and dropping them before the whole primitive is checked (paper "On The Efficiency Of MeshA*"). If the growth disappears, the honest conclusion is: MeshA*'s extra gain with speed was trace sharing, which a lattice planner can copy.
+
+Q4. Theorem 4 with a = (v - 1) x 16 + theta; duplicate keys; the goal test.
+With a, the 4D problem is the paper's problem with 16 K headings; I check assumptions P1 to P6 (section 5). If two different speed pairs gave the same key (a, di, dj, a'), assumption P3 (at most one primitive between two states) would break. Then Lemma 1 fails: the cost of a transition into an initial cell is no longer unique, and the path rebuild (prim_between_states map) could return the wrong primitive, so the reported cost and the rebuilt path could disagree. With goal speed "any", the goal test takes the popped node, checks it is an initial cell, maps its configuration to a, then to theta = a mod 16, and checks the cell and theta; the speed is ignored. It must be done at pop time: when a node is generated its g may not be the best yet; A* only guarantees the bound for the node it pops with the smallest f. Testing at generation could return the first, more expensive, path that touches the goal.
+
+Q5. K = 4 with h = d / 1.75, but every start is at speed 1.
+The true cost from a slow start is larger than "fly at 1.75 the whole way", so h is further below the true cost than at K = 1 (0.571 times the K = 1 heuristic). A weaker heuristic lets more nodes have f below the optimal cost, so both planners expand more; in AIMA 3.6.1 terms the effective branching factor b* goes up. h comes from a relaxed problem (AIMA 3.6.2): no obstacles, no turning or speed rules, straight line at top speed; its exact cost is d / s_K, which is why it is admissible and consistent. To separate this from the branching effect I run Control C (K = 1 with h-scale 1 / 1.75: same graph, weak heuristic) and the fixed-K sweeps A and B (same heuristic, different b), and report b* for each (section 7.7).
