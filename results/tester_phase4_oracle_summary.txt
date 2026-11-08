@@ -1,0 +1,28 @@
+Tester Phase 4 oracle run (tests/run_phase4_oracle.py; seed 8704, 120 short paper instances per K)
+C++: ./mesh_astar --speeds K --planner all --stats-out, CPU limit 60 s per planner; Dijkstra: tests/tester4d_lib.dijkstra (double costs)
+
+K = 1: Dijkstra runs 120 (solved 120, no path 0, timeout 0), max closed states 25223
+  w = 1, x = 0.99: instances 120, planner rows 480, compared 480; solved flag differs 0; cost != Dijkstra (1e-5) 0; bad paths 0; float32 sum != cost 0; bound broken 0 (bound 1.00000, worst cost / Dijkstra 1.000000); C++ timeouts 0
+  w = 2, x = 0.99: instances 32, planner rows 128, compared 128; solved flag differs 0; cost != Dijkstra (1e-5) n/a; bad paths 0; float32 sum != cost 0; bound broken 0 (bound 2.00000, worst cost / Dijkstra 1.122380); C++ timeouts 0
+  w = 1, x = 1.00: instances 32, planner rows 128, compared 128; solved flag differs 0; cost != Dijkstra (1e-5) n/a; bad paths 0; float32 sum != cost 0; bound broken 0 (bound 1.00671, worst cost / Dijkstra 1.000000); C++ timeouts 0
+  w = 2, x = 1.00: instances 32, planner rows 128, compared 128; solved flag differs 0; cost != Dijkstra (1e-5) n/a; bad paths 0; float32 sum != cost 0; bound broken 0 (bound 2.01343, worst cost / Dijkstra 1.122380); C++ timeouts 0
+K = 2: Dijkstra runs 120 (solved 120, no path 0, timeout 0), max closed states 66554
+  w = 1, x = 0.99: instances 120, planner rows 480, compared 480; solved flag differs 0; cost != Dijkstra (1e-5) 0; bad paths 0; float32 sum != cost 0; bound broken 0 (bound 1.00000, worst cost / Dijkstra 1.000000); C++ timeouts 0
+  w = 2, x = 0.99: instances 32, planner rows 128, compared 128; solved flag differs 0; cost != Dijkstra (1e-5) n/a; bad paths 0; float32 sum != cost 0; bound broken 0 (bound 2.00000, worst cost / Dijkstra 1.112398); C++ timeouts 0
+  w = 1, x = 1.00: instances 32, planner rows 128, compared 128; solved flag differs 0; cost != Dijkstra (1e-5) n/a; bad paths 0; float32 sum != cost 0; bound broken 0 (bound 1.00671, worst cost / Dijkstra 1.000000); C++ timeouts 0
+  w = 2, x = 1.00: instances 32, planner rows 128, compared 128; solved flag differs 0; cost != Dijkstra (1e-5) n/a; bad paths 0; float32 sum != cost 0; bound broken 0 (bound 2.01343, worst cost / Dijkstra 1.112398); C++ timeouts 0
+K = 3: Dijkstra runs 120 (solved 120, no path 0, timeout 0), max closed states 122736
+  w = 1, x = 0.99: instances 120, planner rows 480, compared 480; solved flag differs 0; cost != Dijkstra (1e-5) 0; bad paths 0; float32 sum != cost 0; bound broken 0 (bound 1.00000, worst cost / Dijkstra 1.000000); C++ timeouts 0
+  w = 2, x = 0.99: instances 32, planner rows 128, compared 128; solved flag differs 0; cost != Dijkstra (1e-5) n/a; bad paths 0; float32 sum != cost 0; bound broken 0 (bound 2.00000, worst cost / Dijkstra 1.130517); C++ timeouts 0
+  w = 1, x = 1.00: instances 32, planner rows 128, compared 128; solved flag differs 0; cost != Dijkstra (1e-5) n/a; bad paths 0; float32 sum != cost 0; bound broken 0 (bound 1.00671, worst cost / Dijkstra 1.000000); C++ timeouts 0
+  w = 2, x = 1.00: instances 32, planner rows 128, compared 128; solved flag differs 0; cost != Dijkstra (1e-5) n/a; bad paths 0; float32 sum != cost 0; bound broken 0 (bound 2.01343, worst cost / Dijkstra 1.130517); C++ timeouts 0
+K = 4: Dijkstra runs 120 (solved 120, no path 0, timeout 0), max closed states 173541
+  w = 1, x = 0.99: instances 120, planner rows 480, compared 480; solved flag differs 0; cost != Dijkstra (1e-5) 0; bad paths 0; float32 sum != cost 0; bound broken 0 (bound 1.00000, worst cost / Dijkstra 1.000000); C++ timeouts 0
+  w = 2, x = 0.99: instances 32, planner rows 128, compared 128; solved flag differs 0; cost != Dijkstra (1e-5) n/a; bad paths 0; float32 sum != cost 0; bound broken 0 (bound 2.00000, worst cost / Dijkstra 1.138492); C++ timeouts 0
+  w = 1, x = 1.00: instances 32, planner rows 128, compared 128; solved flag differs 0; cost != Dijkstra (1e-5) n/a; bad paths 0; float32 sum != cost 0; bound broken 0 (bound 1.00671, worst cost / Dijkstra 1.000000); C++ timeouts 0
+  w = 2, x = 1.00: instances 32, planner rows 128, compared 128; solved flag differs 0; cost != Dijkstra (1e-5) n/a; bad paths 0; float32 sum != cost 0; bound broken 0 (bound 2.01343, worst cost / Dijkstra 1.187791); C++ timeouts 0
+
+solved C++ paths checked with the Tester's checker: 3456, valid 3456
+largest relative difference to Dijkstra at w = 1, x = 0.99: 2.88e-07
+max C++ search time 0.1161 s (limit 60 s CPU)
+max Dijkstra wall time 15.1 s (limit 600 s)

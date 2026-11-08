@@ -1,0 +1,18 @@
+Phase 4 2D regression (DESIGN.md 8 Level A, test T1) and 2D timing A/B
+command: /usr/bin/python3 scripts/phase4_2d_regression.py (repeats 1, run limit 120 s, min time 0.01 s)
+data: results/phase4_2d_regression.csv; Phase 0 raw files: results/baseline_2d_raw/, results/phase1_readme_task/
+reference binary: unchanged upstream sources (git commit 12574ff), same build command
+
+pairs done: 82 of 82 (each pair = 3 planner rows)
+result files identical to Phase 0 (all lines except the time lines): 246 of 246 planner rows
+processes with a non-zero exit code: 0
+
+Timing: per pair the median of the repeated search times; ratio = new / reference (same session, alternating runs).
+Only pairs with reference median search time >= 0.01 s are in the ratios.
+  LazyLBA*  n = 50  new / ref: median 1.0056 (IQR 0.9785 to 1.0313, min 0.7377, max 1.3852)  sum new / sum ref = 1.0059
+                    new / Phase 0 (results/baseline_2d.csv): median 0.9359
+  LBA*      n = 47  new / ref: median 1.0066 (IQR 0.9774 to 1.0244, min 0.7666, max 1.2782)  sum new / sum ref = 1.0167
+                    new / Phase 0 (results/baseline_2d.csv): median 0.9465
+  MeshA*    n = 49  new / ref: median 1.0170 (IQR 0.9944 to 1.0303, min 0.4790, max 1.4339)  sum new / sum ref = 1.0299
+                    new / Phase 0 (results/baseline_2d.csv): median 0.9393
+NOTE: this re-check (after the B-011 and B-012 fixes) ran 1 repeat while the unittest suite ran in parallel, so its timing lines are not a timing result; only the regression lines are used. The timing result is results/phase4_2d_regression_summary.txt.

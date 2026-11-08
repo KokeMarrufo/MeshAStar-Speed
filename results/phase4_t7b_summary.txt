@@ -1,0 +1,73 @@
+Phase 4 T7b: C++ against the Python prototype, and C++ on longer paper instances (review_4 change 4)
+script: scripts/phase4_t7b.py; data: results/phase4_t7b_tester.csv, _fresh.csv, _long.csv; long instance list: results/phase4_t7b_long_instances.csv
+
+Part 1 (tester): C++ --planner all against the Python numbers in results/tester_phase3_t7.csv
+  w = 1.0, x = 0.99, K = 1:  696 of  696 planner rows equal in every compared field
+  w = 1.0, x = 0.99, K = 2:  696 of  696 planner rows equal in every compared field
+  w = 1.0, x = 0.99, K = 3:  696 of  696 planner rows equal in every compared field
+  w = 1.0, x = 0.99, K = 4:  696 of  696 planner rows equal in every compared field
+  w = 1.0, x = 1.0, K = 1:  120 of  120 planner rows equal in every compared field
+  w = 1.0, x = 1.0, K = 2:  120 of  120 planner rows equal in every compared field
+  w = 1.0, x = 1.0, K = 3:  120 of  120 planner rows equal in every compared field
+  w = 1.0, x = 1.0, K = 4:  120 of  120 planner rows equal in every compared field
+  w = 1.1, x = 0.99, K = 1:  120 of  120 planner rows equal in every compared field
+  w = 1.1, x = 0.99, K = 2:  120 of  120 planner rows equal in every compared field
+  w = 1.1, x = 0.99, K = 3:  120 of  120 planner rows equal in every compared field
+  w = 1.1, x = 0.99, K = 4:  120 of  120 planner rows equal in every compared field
+  w = 2.0, x = 0.99, K = 1:  120 of  120 planner rows equal in every compared field
+  w = 2.0, x = 0.99, K = 2:  120 of  120 planner rows equal in every compared field
+  w = 2.0, x = 0.99, K = 3:  120 of  120 planner rows equal in every compared field
+  w = 2.0, x = 0.99, K = 4:  120 of  120 planner rows equal in every compared field
+  w = 2.0, x = 1.0, K = 1:  120 of  120 planner rows equal in every compared field
+  w = 2.0, x = 1.0, K = 2:  120 of  120 planner rows equal in every compared field
+  w = 2.0, x = 1.0, K = 3:  120 of  120 planner rows equal in every compared field
+  w = 2.0, x = 1.0, K = 4:  120 of  120 planner rows equal in every compared field
+  w = 5.0, x = 0.99, K = 1:  120 of  120 planner rows equal in every compared field
+  w = 5.0, x = 0.99, K = 2:  120 of  120 planner rows equal in every compared field
+  w = 5.0, x = 0.99, K = 3:  120 of  120 planner rows equal in every compared field
+  w = 5.0, x = 0.99, K = 4:  120 of  120 planner rows equal in every compared field
+  C++ cost against the Tester's Dijkstra (w = 1, x = 0.99, rel 1e-5): 336 of 336 planner rows agree
+  C++ LazyLBA* solved flag and cost equal to C++ LBA* (rel 1e-5): 1728 of 1728 instances
+  C++ timeouts: 0; max C++ search time / limit = 0.0335 (limit 60 s CPU)
+
+Part 2 (fresh): the same instance run now in C++ and in Python, every counter, cost and path compared
+  set t7   K = 1: 48 planner rows, 48 compared (both finished), 48 equal in everything; Python timeouts 0
+  set t7   K = 2: 48 planner rows, 48 compared (both finished), 48 equal in everything; Python timeouts 0
+  set t7   K = 3: 48 planner rows, 48 compared (both finished), 48 equal in everything; Python timeouts 0
+  set t7   K = 4: 48 planner rows, 48 compared (both finished), 48 equal in everything; Python timeouts 0
+  set long K = 1: 12 planner rows,  9 compared (both finished),  9 equal in everything; Python timeouts 3
+  set long K = 2: 12 planner rows,  6 compared (both finished),  6 equal in everything; Python timeouts 6
+  set long K = 3: 12 planner rows,  3 compared (both finished),  3 equal in everything; Python timeouts 9
+  set long K = 4: 12 planner rows,  3 compared (both finished),  3 equal in everything; Python timeouts 9
+  Python limit 300 s wall per planner (the Python time is used only for this limit, never as a result)
+
+Part 3b (retry): the 8 planner runs of part 3 that hit the limit were run once more with a CPU limit of 1800 s: 8 solved, 0 timeouts again; max search time / retry limit = 0.1173 (results/phase4_t7b_long_retry.csv). Part 3 below uses the retry rows in their place.
+
+Part 3 (long): C++ LBA*, LBA*-strong, MeshA*, w = 1, h-scale 0.99, top bucket quartile, start speed 1, goal any speed (CPU limit 600 s per planner run)
+  K = 1 AR0304SR       instances 20 (all 3 planners run: 20), no timeout: 20, same solved flag: 20, solved: 20, all three costs equal: 20, planner timeouts: 0
+  K = 1 ht_0_hightown  instances 20 (all 3 planners run: 20), no timeout: 20, same solved flag: 20, solved: 20, all three costs equal: 20, planner timeouts: 0
+  K = 1 Moscow_0_512   instances 20 (all 3 planners run: 20), no timeout: 20, same solved flag: 20, solved: 20, all three costs equal: 20, planner timeouts: 0
+  K = 1 Labyrinth      instances 20 (all 3 planners run: 20), no timeout: 20, same solved flag: 20, solved: 20, all three costs equal: 20, planner timeouts: 0
+  K = 1 all maps       instances 80 (all 3 planners run: 80), no timeout: 80, same solved flag: 80, solved: 80, all three costs equal: 80, planner timeouts: 0
+  K = 2 AR0304SR       instances 20 (all 3 planners run: 20), no timeout: 20, same solved flag: 20, solved: 20, all three costs equal: 20, planner timeouts: 0
+  K = 2 ht_0_hightown  instances 20 (all 3 planners run: 20), no timeout: 20, same solved flag: 20, solved: 20, all three costs equal: 20, planner timeouts: 0
+  K = 2 Moscow_0_512   instances 20 (all 3 planners run: 20), no timeout: 20, same solved flag: 20, solved: 20, all three costs equal: 20, planner timeouts: 0
+  K = 2 Labyrinth      instances 20 (all 3 planners run: 20), no timeout: 20, same solved flag: 20, solved: 20, all three costs equal: 20, planner timeouts: 0
+  K = 2 all maps       instances 80 (all 3 planners run: 80), no timeout: 80, same solved flag: 80, solved: 80, all three costs equal: 80, planner timeouts: 0
+  K = 3 AR0304SR       instances 20 (all 3 planners run: 20), no timeout: 20, same solved flag: 20, solved: 20, all three costs equal: 20, planner timeouts: 0
+  K = 3 ht_0_hightown  instances 20 (all 3 planners run: 20), no timeout: 20, same solved flag: 20, solved: 20, all three costs equal: 20, planner timeouts: 0
+  K = 3 Moscow_0_512   instances 20 (all 3 planners run: 20), no timeout: 20, same solved flag: 20, solved: 20, all three costs equal: 20, planner timeouts: 0
+  K = 3 Labyrinth      instances 20 (all 3 planners run: 20), no timeout: 20, same solved flag: 20, solved: 20, all three costs equal: 20, planner timeouts: 0
+  K = 3 all maps       instances 80 (all 3 planners run: 80), no timeout: 80, same solved flag: 80, solved: 80, all three costs equal: 80, planner timeouts: 0
+  K = 4 AR0304SR       instances 20 (all 3 planners run: 20), no timeout: 20, same solved flag: 20, solved: 20, all three costs equal: 20, planner timeouts: 0
+  K = 4 ht_0_hightown  instances 20 (all 3 planners run: 20), no timeout: 20, same solved flag: 20, solved: 20, all three costs equal: 20, planner timeouts: 0
+  K = 4 Moscow_0_512   instances 20 (all 3 planners run: 20), no timeout: 20, same solved flag: 20, solved: 20, all three costs equal: 20, planner timeouts: 0
+  K = 4 Labyrinth      instances 20 (all 3 planners run: 20), no timeout: 20, same solved flag: 20, solved: 20, all three costs equal: 20, planner timeouts: 0
+  K = 4 all maps       instances 80 (all 3 planners run: 80), no timeout: 80, same solved flag: 80, solved: 80, all three costs equal: 80, planner timeouts: 0
+  cost(K) <= cost(K - 1) (LBA* cost, both solved): 240 of 240 pairs hold; violations: []
+  first pass (limit 600 s): timeouts or kills 8 of 960 planner runs, max search time / limit = 1.0001
+  after the retry: timeouts or kills 0 of 960 planner runs
+  K = 1, LBA* solved runs: median 381374 expansions (max 2943629), median 157 primitives per path (max 337)
+  K = 2, LBA* solved runs: median 748624 expansions (max 5855928), median 151 primitives per path (max 341)
+  K = 3, LBA* solved runs: median 1063956 expansions (max 8765490), median 156 primitives per path (max 333)
+  K = 4, LBA* solved runs: median 1375141 expansions (max 11569909), median 156 primitives per path (max 330)

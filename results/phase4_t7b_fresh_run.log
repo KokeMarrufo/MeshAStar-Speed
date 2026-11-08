@@ -1,0 +1,6 @@
+22:39:53 part fresh: time limit 60 s, budget 7200 s, workers 2
+22:39:54 batch: 80 tasks, 0 already done (resume), 80 to run, 2 workers, budget 7200 s
+22:41:38 batch: 25 / 80 done, 105 s
+22:43:12 batch: 50 / 80 done, 199 s
+23:40:07 batch: 75 / 80 done, 3613 s
+00:32:15 batch: finished 80, left 0 (rerun the same command to resume), 6741 s

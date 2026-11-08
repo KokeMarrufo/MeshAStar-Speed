@@ -1,0 +1,6 @@
+09:58:14 reference binary: /var/folders/xq/97n2n08d5251nvz87kb8wy280000gn/T/p4_2d_j5k4wjj2/upstream/mesh_astar (upstream commit 12574ff)
+09:58:14 batch: 82 tasks, 0 already done (resume), 82 to run, 1 workers, budget 400 s
+09:59:30 batch: 25 / 82 done, 76 s
+10:00:03 batch: 50 / 82 done, 109 s
+10:00:44 batch: 75 / 82 done, 151 s
+10:02:15 batch: finished 82, left 0 (rerun the same command to resume), 241 s

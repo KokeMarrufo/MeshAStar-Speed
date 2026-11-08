@@ -226,7 +226,7 @@ tools/common/ are not changed). All new planner files use only the standard libr
 | search4d_core.py | Shared parts: float32 rounding f32(), a heap with the exact element moves of libc++ std::priority_queue, Node, SearchTree (OPEN, CLOSED as a set of keys layer x H x W + i x W + j), the A* loop (copy of include/KC_astar.hpp), counters (DESIGN.md 6.2, 6.3), path rebuild. |
 | Py_LBA4D.py | run_lba (upstream successor loop, src/KC_search_params.cpp:107-143) and run_lba_strong (DESIGN.md 7.6). |
 | Py_Mesh4D.py | run_mesh: the C++ MeshGraphParams logic (direct jump, table rows, mesh_should_prune, Definition 7 heuristic with the 1e9 rule, w times the whole h). |
-| run4d.py | CLI, one JSON line per planner. |
+| run4d.py | CLI, one JSON line per planner. Optional demo flags: --pretty (readable table, verdict and path steps instead of JSON, stdlib only) and --plot FILE.png (one panel per planner, needs matplotlib). |
 | path_check4d.py | Independent path validator (T8): continuity with speed, speed rule, collision-free, goal set, cost sum. |
 
 Why the prototype copies the C++ code and not the upstream Python: the upstream Py_Mesh.py is a simpler variant.
@@ -236,3 +236,35 @@ cell before the trace and also relaxes g. Both use Python's heapq, which breaks 
 The DESIGN.md 4.1 proof is about the C++ code, and Phase 4 extends the C++ code, so the prototype follows the
 C++ code line by line. The upstream Python planners are still used as an independent cost check
 (results/phase3_k1_equivalence.csv, columns upy_*).
+
+Demo use of run4d.py (for a class demo; the default JSON output is unchanged for scripts and tests):
+```
+/usr/bin/python3 "tools/Search Visualization/run4d.py" --map maps/Moscow_0_512.map --speeds 4 \
+    --start "112 417 1 1" --goal "123 402 6 0" --planner all --h-scale 0.99 --time-limit 60 --pretty
+.venv/bin/python "tools/Search Visualization/run4d.py" ... --pretty --plot images/demo/moscow_K4.png
+```
+--pretty and --plot can be combined. --plot without matplotlib stops with "error: --plot needs matplotlib" (exit 2).
+With --plot the expanded cells are recorded (Problem(record=...)); this does not change the search or the counters.
+
+## 9. Phase 4 additions: the C++ 4D mode (Student, 2026-11-06)
+
+The upstream 2D code is unchanged except for two small places; all 4D code is in one new module.
+
+| File | What changed or what it does |
+|---|---|
+| include/KC_speed4d.hpp, src/KC_speed4d.cpp (new) | 4D mode, a port of the Phase 3 prototype: readers with the DESIGN.md 2.6 contract (map without the 1200 limit, control set for any K, mesh info with configuration count and IDs read from the file, prim IDs < 12000), the search core (node pool, std::priority_queue ordered only by f like upstream NodeCompare, closed bitset sized H x W x layers), the A* loop of KC_astar.hpp with a CPU time limit checked every 1024 steps, LBA*, LBA*-strong, LazyLBA*, MeshA*, the counters of DESIGN.md 6.2 and 6.3, result files and --stats-out. Float32 order as DESIGN.md 13 item 1; FP contraction is switched off in this file only. |
+| src/KC_testing.cpp | main(): new flags (--speeds, --planner, --time-limit, --h-scale, --stats-out, --profile-heuristic), dispatch to s4d::run_single_4d when --speeds is given, 4D-only flags refused in 2D mode (exit 2), and in 2D mode the reader-contract check s4d::check_2d_files before the upstream loaders. The 2D search path itself is not touched. Help text extended. |
+| Makefile | obj/KC_speed4d.o and include/KC_speed4d.hpp added to the lists. Same build command. |
+| scripts/phase4_lib.py | Batch helpers (per-run limit, budget, incremental CSV, resume), C++ and Python run wrappers, the DESIGN.md 7.2 paper-instance strata and draw (for Phase 5 too). |
+| scripts/phase4_2d_regression.py | T1: 2D results against Phase 0 and A/B timing against the upstream binary built from git commit 12574ff. |
+| scripts/phase4_k1_equivalence.py | T2: --speeds 1 against the Phase 0 2D files. |
+| scripts/phase4_t7b.py | T7b: C++ against the Python prototype, and C++ on long paper instances. |
+| scripts/phase4_reader_reject.py | T19 and T11 cases for the C++ loader and CLI. |
+
+4D command line (see `./mesh_astar --help`):
+```
+./mesh_astar --mode single --speeds 4 --map maps/AR0304SR.map --start "340 151 3 1" --goal "350 152 15 0" \
+    --planner mesh --weight 1 --h-scale 0.99 --time-limit 60 --stats-out res/x.jsonl --out-prefix res/x_
+```
+--prim and --mesh default to data/speed_K<K>_control_set.txt and data/speed_K<K>_mesh_info.txt. Goal speed 0 = any.
+Exit code 0 after any search (solved, no path, timeout), 2 for a bad file or argument.

@@ -1,0 +1,14 @@
+$ make clean && make mesh_astar OPT1="-O3 -flto -Wno-unused-function"   (Phase 4 sources after the B-011 and B-012 fixes, Apple clang 17)
+rm -rf obj
+rm -rf mesh_astar
+mkdir -p obj
+mkdir -p res
+g++   -Wall -Werror -Wextra -O3 -flto -Wno-unused-function  -I include -c  src/KC_heap.cpp -o obj/KC_heap.o
+g++   -Wall -Werror -Wextra -O3 -flto -Wno-unused-function  -I include -c  src/KC_searching.cpp -o obj/KC_searching.o
+g++   -Wall -Werror -Wextra -O3 -flto -Wno-unused-function  -I include -c  src/KC_structs.cpp -o obj/KC_structs.o
+g++   -Wall -Werror -Wextra -O3 -flto -Wno-unused-function  -I include -c  src/KC_testing.cpp -o obj/KC_testing.o
+g++   -Wall -Werror -Wextra -O3 -flto -Wno-unused-function  -I include -c  src/KC_search_params.cpp -o obj/KC_search_params.o
+g++   -Wall -Werror -Wextra -O3 -flto -Wno-unused-function  -I include -c  src/KC_algorithms.cpp -o obj/KC_algorithms.o
+g++   -Wall -Werror -Wextra -O3 -flto -Wno-unused-function  -I include -c  src/KC_speed4d.cpp -o obj/KC_speed4d.o
+g++   -Wall -Werror -Wextra -O3 -flto -Wno-unused-function  -I include -o mesh_astar obj/KC_heap.o obj/KC_searching.o obj/KC_structs.o obj/KC_testing.o obj/KC_search_params.o obj/KC_algorithms.o obj/KC_speed4d.o
+exit code: 0

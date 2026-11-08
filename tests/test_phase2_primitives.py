@@ -119,13 +119,46 @@ class T2_KOneIdentity(unittest.TestCase):
                 self.assertTrue(f1.read() == f2.read(), a)
 
     def test_upstream_files_unchanged(self):
+        """Upstream files equal the upstream commit 12574ff, except the changes Phase 4 intends (DESIGN.md 13
+        item 9): src/KC_testing.cpp and the Makefile may change, and include/KC_speed4d.hpp and
+        src/KC_speed4d.cpp are new. KC_testing.cpp may only add code: every upstream line is still there,
+        except the weight parse that moved out of the option switch and one help line."""
         if shutil.which("git") is None or not os.path.isdir(os.path.join(ROOT, ".git")):
             self.skipTest("no git")
+        up = "12574ff"
+        if subprocess.run(["git", "cat-file", "-e", up + "^{commit}"], cwd=ROOT).returncode != 0:
+            self.skipTest("upstream commit %s not in this clone" % up)
         paths = ["src", "include", "Makefile", "data/base_control_set.txt", "data/base_mesh_info.txt",
                  "data/add_control_set.txt", "data/add_mesh_info.txt", "tools/common",
                  "tools/Numbering configurations", "tools/Generating control set", "LICENSE.txt"]
-        res = subprocess.run(["git", "diff", "--quiet", "HEAD", "--"] + paths, cwd=ROOT)
-        self.assertEqual(res.returncode, 0, "upstream files changed")
+        allowed = {"src/KC_testing.cpp", "Makefile", "src/KC_speed4d.cpp", "include/KC_speed4d.hpp"}
+        changed = subprocess.run(["git", "diff", "--name-only", up, "--"] + paths, cwd=ROOT,
+                                 capture_output=True, text=True).stdout.split()
+        new = subprocess.run(["git", "ls-files", "--others", "--exclude-standard", "--"] + paths, cwd=ROOT,
+                             capture_output=True, text=True).stdout.split()
+        self.assertEqual(sorted(set(changed + new) - allowed), [], "upstream files changed")
+        for f in ("src/KC_speed4d.cpp", "include/KC_speed4d.hpp"):
+            self.assertTrue(os.path.exists(os.path.join(ROOT, f)), f)
+        old = subprocess.run(["git", "show", up + ":src/KC_testing.cpp"], cwd=ROOT, capture_output=True,
+                             text=True).stdout.splitlines()
+        with open(os.path.join(ROOT, "src", "KC_testing.cpp")) as f:
+            cur = set(ln.strip() for ln in f.read().splitlines())
+        gone = set(ln.strip() for ln in old) - cur
+        # allowed: the weight parse (moved after the option loop) and the last 2D help line (one more newline)
+        help_line = [ln.strip() for ln in old if '--out-prefix \\"res/0_\\" --weight 1.5\\n";' in ln]
+        self.assertEqual(len(help_line), 1)
+        self.assertIn(help_line[0].replace('\\n";', '\\n\\n";'), cur)
+        self.assertEqual(sorted(gone - set(help_line)), ["case 'w': w = stof(optarg); break;"],
+                         "upstream lines removed from KC_testing.cpp")
+        self.assertIn("w = stof(weight_str);", cur)
+        mk = subprocess.run(["git", "diff", up, "--", "Makefile"], cwd=ROOT, capture_output=True,
+                            text=True).stdout.splitlines()
+        plus = [ln for ln in mk if ln.startswith("+") and not ln.startswith("+++")]
+        minus = [ln for ln in mk if ln.startswith("-") and not ln.startswith("---")]
+        self.assertEqual(len(plus), 2)
+        self.assertEqual(len(minus), 2)
+        for p_, m_ in zip(sorted(plus), sorted(minus)):
+            self.assertEqual(p_[1:].replace(" obj/KC_speed4d.o", "").replace(" include/KC_speed4d.hpp", ""), m_[1:])
 
     def test_upstream_runpy_reproduces_mesh_files(self):
         """T3: the unchanged upstream run.py (needs numpy, so only with .venv) rebuilds both upstream mesh files."""

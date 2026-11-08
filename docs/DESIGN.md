@@ -2,7 +2,8 @@
 
 Author: Student. Phase 1, 2026-11-06. Status: accepted (review_2.md). Phase 2 (primitives and mesh files) is done;
 the Phase 2 changes are listed in section 12 and marked "(Phase 2)" where they appear. Phase 3 (Python prototype)
-added section 13; no earlier decision was changed by it.
+added section 13; no earlier decision was changed by it. Phase 4 (C++ port) filled the C++ column of 13 item 8 and
+lists its deviations in 13 item 9.
 
 Sources: paper = media/2412.10320v2.pdf (arXiv v2 of the AAAI-26 paper, with Appendices A to D; I read the full text,
 so I did not need the ojs.aaai.org page). Code map = docs/RECON.md. AIMA = Russell and Norvig, AIMA 4th edition
@@ -577,18 +578,43 @@ In Sweep B the geometries and the configurations are fixed (21.25 and 3384); onl
    The prototype must not be sped up in a way that changes the float32 order or the heap order.
 7. Weight. The 4.1 bound needs w >= 1, so run4d.py refuses --weight below 1 (exit 2); Dijkstra is --h-scale 0. The
    Phase 4 C++ CLI must refuse w < 1 in 4D mode too (2D mode keeps the upstream behaviour).
-8. Proof contract mapping (review_4 change 5). Python column filled now; the C++ column is filled in Phase 4 and the
-   Tester re-checks every row on both.
+8. Proof contract mapping (review_4 change 5). Python column from Phase 3, C++ column filled in Phase 4 (the 4D
+   C++ code is src/KC_speed4d.cpp; the 2D upstream code is unchanged and keeps the line numbers of 4.1). The Tester
+   re-checks every row on both.
 
-| # | Contract item (4.1) | Python (Phase 3) | C++ (Phase 4) |
+| # | Contract item (4.1) | Python (Phase 3) | C++ 4D mode (Phase 4, src/KC_speed4d.cpp) |
 |---|---|---|---|
-| 1 | No dynamic rule on initial cells | Py_Mesh4D.py:70-72 (initial cell: w h_L only); :94-95 (should_prune never prunes an open initial cell) | to fill |
-| 2 | Dynamic rules only remove blocked or closed endpoints | Py_Mesh4D.py:80-83 (1e9 rule), :100 (prune), :120 (jump count): all "is_free and not in closed" | to fill |
-| 3 | OPEN loses nodes only by pop | search4d_core.py:72-121 (LibcxxHeap: push and pop only), :239-247 (pop_best drops closed duplicates) | to fill |
-| 4 | No reopening, CLOSED only grows | search4d_core.py:249-250 (close: set.add only; nothing removes) | to fill |
-| 5 | Goal test at pop, initial cells only, R = 0 | search4d_core.py:280 (test right after pop); Py_Mesh4D.py:158-162; Py_LBA4D.py:30-31; is_goal_heading :207 | to fill |
-| 6 | Corridor g = g of start cell; jump adds full primitive cost | Py_Mesh4D.py:62 (rows with prim -1 cost 0.0), :142 (jump: g + cost32 of the primitive), :154 | to fill |
-| 7 | Same h_L = x d / s_K for LBA* and MeshA* initial cells | search4d_core.py:188 (h_lattice); used by Py_LBA4D.py:90, :162 and Py_Mesh4D.py:72, :166 | to fill |
+| 1 | No dynamic rule on initial cells | Py_Mesh4D.py:70-72 (initial cell: w h_L only); :94-95 (should_prune never prunes an open initial cell) | MeshPlanner::heuristic :1022-1026 (initial cell: w x h_L, no Finals scan); should_prune :1056-1057 (closed check first, then `return false` for an initial configuration) |
+| 2 | Dynamic rules only remove blocked or closed endpoints | Py_Mesh4D.py:80-83 (1e9 rule), :100 (prune), :120 (jump count): all "is_free and not in closed" | valid_end :1018 (is_free and not closed), used by the 1e9 rule :1035-1039, should_prune :1062 and the jump count :1100 |
+| 3 | OPEN loses nodes only by pop | search4d_core.py:72-121 (LibcxxHeap: push and pop only), :239-247 (pop_best drops closed duplicates) | std::priority_queue :661 (push and pop only, comparator :652 = upstream NodeCompare); Tree::pop_best :701-710 drops closed duplicates |
+| 4 | No reopening, CLOSED only grows | search4d_core.py:249-250 (close: set.add only; nothing removes) | Tree::close :712-723 (bits OR-ed in at :715; no code clears a bit) |
+| 5 | Goal test at pop, initial cells only, R = 0 | search4d_core.py:280 (test right after pop); Py_Mesh4D.py:158-162; Py_LBA4D.py:30-31; is_goal_heading :207 | astar :788 (test right after pop, before expand); MeshPlanner::is_goal :1080-1084 (non-initial cells are never goals); LatticePlanner::is_goal :871-874; goal_heading :750-753 (same cell, theta = a mod 16, speed only if fixed) |
+| 6 | Corridor g = g of start cell; jump adds full primitive cost | Py_Mesh4D.py:62 (rows with prim -1 cost 0.0), :142 (jump: g + cost32 of the primitive), :154 | table cost 0.0f for prim -1 :1011; jump :1123 (g + float cost of the whole primitive); table rows :1140 |
+| 7 | Same h_L = x d / s_K for LBA* and MeshA* initial cells | search4d_core.py:188 (h_lattice); used by Py_LBA4D.py:90, :162 and Py_Mesh4D.py:72, :166 | h_lattice :742-748 (one function), used by LatticePlanner :866 and :890 and MeshPlanner :1024 and :1036 |
+
+   (Line numbers are for the Phase 4 files as handed in at the gate; if a later phase edits the file, the Tester
+   re-reads them.)
+9. Phase 4 deviations from this design (Student, Phase 4):
+   - 2D mode keeps the upstream 1200 x 1200 x 1800 closed bitset (B-001 is still true for 2D). Only the new 4D code
+     (any K, also --speeds 1) uses the bitset sized from the map and the layers (6.2 step 1). Reason: the hard rule
+     that 2D mode stays upstream in results and timing; the K = 1 runs of Phase 5 go through --speeds 1 anyway.
+   - The 4D code is a separate module (src/KC_speed4d.cpp, include/KC_speed4d.hpp), a port of the Python prototype,
+     not a change of KC_search_params.cpp. Upstream files changed: src/KC_testing.cpp (new flags, dispatch to 4D,
+     a reader-contract check before the 2D loaders) and the Makefile (one new object). So "--speeds 1 equals 2D"
+     compares two separate implementations, which makes T2 a stronger check.
+   - --planner all in 4D mode runs LazyLBA*, LBA*, LBA*-strong and MeshA* (section 9 said "lbastrong only when
+     asked"). Names: lba, lba_strong (also lbastrong), lazylba, mesh. Phase 5 runs one planner per process.
+   - In 2D mode the 4D-only flags (--planner, --time-limit, --h-scale, --stats-out, --profile-heuristic) are refused
+     with exit 2, so 2D mode cannot drift from upstream. 2D mode accepts any weight, as upstream; 4D mode refuses
+     w < 1 (item 7 above).
+   - 2D mode now runs the 2.6 reader contract on the control set and mesh file before the upstream loaders (exit 2 on
+     a header file, speed lines in a base file, or a broken mesh file). Valid upstream files load exactly as before.
+   - LazyLBA* in 4D stores the primitive index in the node for its pop-time check instead of the upstream std::map
+     lookup; same primitive, same checked cells, only faster.
+   - heuristic_time_s is measured only with --profile-heuristic (wall clock around every heuristic call, 6.3);
+     without the flag it is written as -1. The counter "pruned" of the task list is named pruned_successors (as in
+     the prototype).
+   - --out-prefix - writes no result files (batch runs use --stats-out only).
 
 ## Oral exam notes, Phase 3 (answers to review_4.md questions, in my own words)
 

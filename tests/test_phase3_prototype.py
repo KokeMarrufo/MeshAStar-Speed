@@ -809,19 +809,8 @@ class AttackPathCheck(unittest.TestCase):
         self.assertTrue(any("more than 1" in e for e in errs), errs)
 
 
-class T7bPythonVsCpp(unittest.TestCase):
-    """T7b (DESIGN.md 10.1 and 13 item 2): Python prototype against the Phase 4 C++ 4D binary.
-    Harness: for the T7 crop instances (tests/data/tester_phase3_t7_instances.csv) at w = 1, h-scale 0.99,
-    run the C++ binary with --speeds K and the same start / goal, and compare solved flag (equal), cost
-    (relative 1e-4), the C++ path cost recomputed by the Tester's checker (relative 1e-4), and, since both
-    copy libc++ heap moves and float32 order, expansions and checked cells (equal)."""
-
-    def test_python_vs_cpp_4d(self):
-        exe = os.path.join(ROOT, "mesh_astar")
-        p = subprocess.run([exe, "--help"], capture_output=True, text=True) if os.path.exists(exe) else None
-        if p is None or "--speeds" not in (p.stdout + p.stderr):
-            self.skipTest("Phase 4: the C++ binary has no --speeds option yet, so T7b cannot run in Phase 3")
-        self.fail("T7b: C++ 4D exists now; implement the comparison described in the docstring")
+# T7b (Python prototype against the C++ 4D binary) was a placeholder here in Phase 3. It is implemented in
+# Phase 4 in tests/test_phase4_cpp.py, class T7bCppVsPython (every common counter compared exactly).
 
 
 if __name__ == "__main__":

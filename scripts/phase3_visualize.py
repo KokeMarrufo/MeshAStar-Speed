@@ -33,6 +33,53 @@ OUT_DIR = os.path.join(ROOT, "images", "phase3")
 SPEED_COLORS = ["#d62728", "#ff7f0e", "#2ca02c", "#1f77b4"]   # v = 1, 2, 3, 4
 
 
+def draw_search(ax, grid, cs, path, rec, start, goal, show_initial, box=None, line_width=2.5, marker_scale=1.0):
+    """
+    Draw one search on ax: obstacles black, cells with expanded states grey (darker = more),
+    MeshA* expanded initial cells magenta (show_initial), the path coloured by speed level,
+    start (green dot) and goal (red star).
+    path: the "path" list of a planner result; rec: the record list of Problem(record=...).
+    box: (i0, j0, h, w) to draw only that part of the map (coordinates shift by i0, j0); None = whole map.
+    Also used by tools/Search Visualization/run4d.py --plot.
+    """
+    i0, j0, h, w = box if box is not None else (0, 0, grid.height, grid.width)
+    img = [[0.0] * w for _ in range(h)]
+    for (i, j, layer, initial) in rec:
+        if i0 <= i < i0 + h and j0 <= j < j0 + w:
+            img[i - i0][j - j0] += 1
+    mx = max(max(rw) for rw in img) or 1
+    rgb = []
+    for i in range(h):
+        line = []
+        for j in range(w):
+            if not grid.is_free(i0 + i, j0 + j):
+                line.append((0.1, 0.1, 0.1))
+            elif img[i][j] > 0:
+                g = 0.85 - 0.55 * (img[i][j] / mx)
+                line.append((g, g, g))
+            else:
+                line.append((1.0, 1.0, 1.0))
+        rgb.append(line)
+    ax.imshow(rgb, origin="upper", interpolation="nearest")
+    if show_initial:
+        ini = {(i - i0, j - j0) for (i, j, layer, initial) in rec
+               if initial and i0 <= i < i0 + h and j0 <= j < j0 + w}
+        ax.scatter([j for i, j in ini], [i for i, j in ini], s=9 * marker_scale, c="magenta", alpha=0.6,
+                   linewidths=0)
+    # path, one segment per primitive, coloured by its start speed
+    segs, cols = [], []
+    for step in path:
+        p = cs.prims[step["prim_id"]]
+        pi, pj = step["from"][0] - i0, step["from"][1] - j0
+        segs.append([(pj + x, pi + y) for x, y in zip(p.xs, p.ys)])
+        cols.append(SPEED_COLORS[p.v - 1])
+    ax.add_collection(LineCollection(segs, colors=cols, linewidths=line_width))
+    ax.plot(start[1] - j0, start[0] - i0, "go", ms=7 * marker_scale)
+    ax.plot(goal[1] - j0, goal[0] - i0, "r*", ms=11 * marker_scale)
+    ax.set_xlim(-0.5, w - 0.5)
+    ax.set_ylim(h - 0.5, -0.5)
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     start, goal = (16, 5, 0, 1), (36, 60, 4, 0)
@@ -45,38 +92,7 @@ def main():
             rec = []
             r = fn(Problem(grid, cs, start, goal, w=1.0, h_scale=1.0, mesh=mesh, record=rec))
             ax = axes[row][col]
-            # obstacles (black) and expanded cells (grey levels by count)
-            img = [[0.0] * grid.width for _ in range(grid.height)]
-            for (i, j, layer, initial) in rec:
-                img[i][j] += 1
-            mx = max(max(rw) for rw in img) or 1
-            rgb = []
-            for i in range(grid.height):
-                line = []
-                for j in range(grid.width):
-                    if not grid.is_free(i, j):
-                        line.append((0.1, 0.1, 0.1))
-                    elif img[i][j] > 0:
-                        g = 0.85 - 0.55 * (img[i][j] / mx)
-                        line.append((g, g, g))
-                    else:
-                        line.append((1.0, 1.0, 1.0))
-                rgb.append(line)
-            ax.imshow(rgb, origin="upper", interpolation="nearest")
-            if name == "MeshA*":
-                ini = {(i, j) for (i, j, layer, initial) in rec if initial}
-                ax.scatter([j for i, j in ini], [i for i, j in ini], s=9, c="magenta", alpha=0.6, linewidths=0)
-            # path, one segment per primitive, coloured by its start speed
-            segs, cols = [], []
-            for step in r["path"]:
-                p = cs.prims[step["prim_id"]]
-                i0, j0 = step["from"][0], step["from"][1]
-                pts = [(j0 + x, i0 + y) for x, y in zip(p.xs, p.ys)]
-                segs.append(pts)
-                cols.append(SPEED_COLORS[p.v - 1])
-            ax.add_collection(LineCollection(segs, colors=cols, linewidths=2.5))
-            ax.plot(start[1], start[0], "go", ms=7)
-            ax.plot(goal[1], goal[0], "r*", ms=11)
+            draw_search(ax, grid, cs, r["path"], rec, start, goal, show_initial=(name == "MeshA*"))
             speeds = [s["from"][3] for s in r["path"]] + ([r["path"][-1]["to"][3]] if r["path"] else [])
             title = (f"K = {K}, {name}: cost {r['cost']:.3f}, {r['num_prims']} prims, "
                      f"expansions {r['expansions']}, checked cells {r['checked_cells']}")

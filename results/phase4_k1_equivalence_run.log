@@ -1,0 +1,9 @@
+22:23:05 variant (b) files byte-identical to (a): True
+22:23:05 batch: 164 tasks, 0 already done (resume), 164 to run, 4 workers, budget 3600 s
+22:23:12 batch: 25 / 164 done, 7 s
+22:23:37 batch: 50 / 164 done, 32 s
+22:23:43 batch: 75 / 164 done, 37 s
+22:23:46 batch: 100 / 164 done, 41 s
+22:24:05 batch: 125 / 164 done, 60 s
+22:24:08 batch: 150 / 164 done, 63 s
+22:25:05 batch: finished 164, left 0 (rerun the same command to resume), 119 s

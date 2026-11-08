@@ -1,0 +1,7 @@
+Tester Phase 4: T1 (2D vs Phase 0 raw files) and T2 (--speeds 1 vs 2D), tests/tester_phase4_2d.py
+binary: ./mesh_astar built with make clean && make mesh_astar OPT1="-O3 -flto -Wno-unused-function"
+pairs: 80 baseline (instance, weight) pairs of results/baseline_2d.csv + README task at w = 1 and w = 8
+2d   2D, all lines except time lines, 3 result files: 82 of 82 pairs pass; timeouts 0
+k1a  --speeds 1, data/base_* files, metric lines + sequence (3 planners) + LBA*-strong rule: 82 of 82 pairs pass; timeouts 0
+k1b  --speeds 1, data/speed_K1_* files, same checks: 82 of 82 pairs pass; timeouts 0
+max process wall time (s): 44.590 (limit 300)

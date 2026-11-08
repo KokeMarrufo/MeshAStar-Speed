@@ -1,0 +1,15 @@
+Phase 4 small checks (T12 time limit, T10 determinism, T13 bitset size), C++ 4D mode
+
+$ ./mesh_astar --mode single --speeds 4 --map maps/Labyrinth.map --start "124 180 4 1" --goal "631 742 0 0" --planner all --time-limit 0.05 --stats-out tl.jsonl --out-prefix -
+Running LazyLBA*... Done. Status: timeout, Solved: 0, Time: 0.052992s
+Running LBA*... Done. Status: timeout, Solved: 0, Time: 0.053602s
+Running LBA*-strong... Done. Status: timeout, Solved: 0, Time: 0.050683s
+Running MeshA*... Done. Status: timeout, Solved: 0, Time: 0.050118s
+exit code of ./mesh_astar: 0 (checked with echo $? on the binary itself)
+  lazylba    status timeout, solved 0, cost -1, expansions 19456, search_time_s 0.0530, num_layers 64, bitset_bytes 6291456 (H x W x L / 8 = 6291456)
+  lba        status timeout, solved 0, cost -1, expansions 19456, search_time_s 0.0536, num_layers 64, bitset_bytes 6291456 (H x W x L / 8 = 6291456)
+  lba_strong status timeout, solved 0, cost -1, expansions 20480, search_time_s 0.0507, num_layers 64, bitset_bytes 6291456 (H x W x L / 8 = 6291456)
+  mesh       status timeout, solved 0, cost -1, expansions 160768, search_time_s 0.0501, num_layers 3384, bitset_bytes 332660736 (H x W x L / 8 = 332660736)
+
+Determinism: the same K = 3 command (AR0304SR, "340 151 3 1" -> "350 152 15 0", --planner all) run twice;
+  every non-time field equal in both runs, all 4 planners: True

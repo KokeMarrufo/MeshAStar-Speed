@@ -22,6 +22,7 @@
 #include "KC_algorithms.hpp"
 #include "common.hpp"
 #include "rassert.hpp"
+#include "KC_speed4d.hpp"  // 4D mode (--speeds K), COMP 8700 extension; 2D mode does not use it except for file checks
 
 using namespace std;
 
@@ -311,7 +312,22 @@ void print_help() {
     cout << "                --start \"i j theta\" --goal \"i j theta\" --out-prefix <str> --weight <val>\n";
     cout << "   Example:\n";
     cout << "   ./mesh_astar --mode single --map maps/Moscow.map ... \\\n";
-    cout << "                --start \"10 10 0\" --goal \"50 50 4\" --out-prefix \"res/0_\" --weight 1.5\n";
+    cout << "                --start \"10 10 0\" --goal \"50 50 4\" --out-prefix \"res/0_\" --weight 1.5\n\n";
+    cout << "3. Single Run, 4D mode with speed (COMP 8700 extension, states i j theta v):\n";
+    cout << "   ./mesh_astar --mode single --speeds K --map <file> [--prim <file>] [--mesh <file>] \\\n";
+    cout << "                --start \"i j theta v\" --goal \"i j theta v\" [options]\n";
+    cout << "   --speeds K            K in 1..4; the control set header must say 'speed levels: K'\n";
+    cout << "                         (default files: data/speed_K<K>_control_set.txt and _mesh_info.txt)\n";
+    cout << "   start v in 1..K; goal v in 0..K, 0 = any speed\n";
+    cout << "   --planner P           lba | lba_strong | lazylba | mesh | all (default all = lazylba, lba, lba_strong, mesh)\n";
+    cout << "   --weight w            w >= 1 (default 1); smaller w is refused with exit code 2\n";
+    cout << "   --h-scale x           h = x * d / s_K, x in [0, 1] (default 1.0; 0 = Dijkstra)\n";
+    cout << "   --time-limit s        CPU seconds per planner, 0 = none (default); a timeout is reported as status timeout\n";
+    cout << "   --stats-out FILE      one JSON line per planner with all counters\n";
+    cout << "   --profile-heuristic   also measure heuristic_time_s (slower; use a separate run for timing)\n";
+    cout << "   --out-prefix str      result file prefix as in 2D mode; \"-\" = no result files\n";
+    cout << "   Exit code: 0 after a search (solved, unsolved or timeout), 2 for a bad file or argument.\n";
+    cout << "   Without --speeds the program is the unchanged upstream 2D planner; the 4D-only flags are refused there.\n";
 }
 
 int main(int argc, char* argv[]) {
@@ -320,6 +336,14 @@ int main(int argc, char* argv[]) {
     string start_str, goal_str;
     string out_prefix = "res/";
     float w = 1.0;
+
+    // 4D mode options (COMP 8700 extension). Without --speeds none of them may be used,
+    // so the 2D path below is the upstream code.
+    s4d::Options4D opt4;
+    bool speeds_given = false, any_4d_flag = false;
+    string weight_str = "1";
+    string bad_4d_arg;
+    string unknown_opts;  // B-011: unknown options or options without their argument (getopt returns '?')
 
     static struct option long_options[] = {
         {"mode",       required_argument, 0, 'm'},
@@ -331,6 +355,12 @@ int main(int argc, char* argv[]) {
         {"out-prefix", required_argument, 0, 'o'},
         {"weight",     required_argument, 0, 'w'},
         {"help",       no_argument,       0, 'h'},
+        {"speeds",     required_argument, 0, 'K'},
+        {"planner",    required_argument, 0, 'P'},
+        {"time-limit", required_argument, 0, 'T'},
+        {"h-scale",    required_argument, 0, 'X'},
+        {"stats-out",  required_argument, 0, 'S'},
+        {"profile-heuristic", no_argument, 0, 'F'},
         {0, 0, 0, 0}
     };
 
@@ -338,18 +368,71 @@ int main(int argc, char* argv[]) {
     while (true) {
         int c = getopt_long(argc, argv, "m:h", long_options, &opt_idx);
         if (c == -1) break;
-        switch (c) {
-            case 'm': mode = optarg; break;
-            case 'a': map_file = optarg; break;
-            case 'p': prim_file = optarg; break;
-            case 'c': mesh_file = optarg; break;
-            case 's': start_str = optarg; break;
-            case 'g': goal_str = optarg; break;
-            case 'o': out_prefix = optarg; break;
-            case 'w': w = stof(optarg); break;
-            case 'h': print_help(); return 0;
+        try {
+            switch (c) {
+                case 'm': mode = optarg; break;
+                case 'a': map_file = optarg; break;
+                case 'p': prim_file = optarg; break;
+                case 'c': mesh_file = optarg; break;
+                case 's': start_str = optarg; break;
+                case 'g': goal_str = optarg; break;
+                case 'o': out_prefix = optarg; break;
+                case 'w': weight_str = optarg; break;
+                case 'h': print_help(); return 0;
+                case 'K': speeds_given = true; opt4.speeds = s4d::parse_int_strict(optarg, "--speeds"); break;
+                case 'P': any_4d_flag = true; opt4.planner = optarg; break;
+                case 'T': any_4d_flag = true; opt4.time_limit = s4d::parse_double_strict(optarg, "--time-limit"); break;
+                case 'X': any_4d_flag = true; opt4.h_scale = s4d::parse_double_strict(optarg, "--h-scale"); break;
+                case 'S': any_4d_flag = true; opt4.stats_out = optarg; break;
+                case 'F': any_4d_flag = true; opt4.profile_heuristic = true; break;
+                case '?': unknown_opts += string(" ") + (optind - 1 < argc ? argv[optind - 1] : "?"); break;
+            }
+        } catch (const s4d::FileError &e) {
+            bad_4d_arg = e.what();
         }
     }
+
+    if (!bad_4d_arg.empty()) {
+        cerr << "error: " << bad_4d_arg << endl;
+        return 2;
+    }
+
+    if (speeds_given) {
+        // ---- 4D mode (src/KC_speed4d.cpp) ----
+        // B-011: in 4D mode an unknown option or a leftover argument is an error (contract item 5:
+        // nothing falls back to a default). 2D mode keeps the upstream behaviour (getopt warns, run goes on).
+        if (!unknown_opts.empty() || optind < argc) {
+            string left;
+            for (int k = optind; k < argc; k++) left += string(" '") + argv[k] + "'";
+            string why;
+            if (!unknown_opts.empty()) why += " unknown or incomplete option(s)" + unknown_opts;
+            if (!left.empty()) why += string(why.empty() ? "" : ";") + " extra argument(s)" + left;
+            cerr << "error: 4D mode stops on unknown options or extra arguments:" << why << endl;
+            return 2;
+        }
+        if (mode != "single") {
+            cerr << "error: --speeds needs --mode single" << endl;
+            return 2;
+        }
+        opt4.map_file = map_file;
+        opt4.prim_file = prim_file;
+        opt4.mesh_file = mesh_file;
+        opt4.start_str = start_str;
+        opt4.goal_str = goal_str;
+        opt4.out_prefix = out_prefix;
+        opt4.weight_str = weight_str;
+        if (map_file.empty() || start_str.empty() || goal_str.empty()) {
+            cerr << "error: 4D single mode needs --map, --start and --goal" << endl;
+            return 2;
+        }
+        return s4d::run_single_4d(opt4);
+    }
+    if (any_4d_flag) {
+        cerr << "error: --planner, --time-limit, --h-scale, --stats-out and --profile-heuristic need --speeds K "
+                "(2D mode stays the upstream planner)" << endl;
+        return 2;
+    }
+    w = stof(weight_str);
 
     if (mode == "single") {
         if (map_file.empty() || prim_file.empty() || mesh_file.empty() || 
@@ -358,6 +441,9 @@ int main(int argc, char* argv[]) {
             print_help();
             return 1;
         }
+        // DESIGN.md 2.6 reader contract, item 1: in 2D mode the control set must have no speed header
+        // (and no speed lines), and the mesh file must be complete. Valid upstream files pass unchanged.
+        if (s4d::check_2d_files(prim_file, mesh_file) != 0) return 2;
         HEAP = new MyHEAP();
         solve_single_instance(map_file, prim_file, mesh_file, start_str, goal_str, out_prefix, w);
         delete HEAP;

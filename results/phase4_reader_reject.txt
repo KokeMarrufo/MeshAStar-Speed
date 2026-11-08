@@ -1,0 +1,40 @@
+Phase 4: C++ reader contract (DESIGN.md 2.6) and CLI error cases; command: /usr/bin/python3 scripts/phase4_reader_reject.py
+map: empty 12 x 12; expected exit code in brackets
+
+OK   a_first (K=2, first cost is: removed)      rc 2 [2]  error: <tmp>/a_first.txt: block at line 5: header file, but the block misses 'cost is:' (every block needs all three new lines)
+OK   a_middle                                   rc 2 [2]  error: <tmp>/a_middle.txt: block at line 66665: header file, but the block misses 'cost is:' (every block needs all three new lines)
+OK   a_last                                     rc 2 [2]  error: <tmp>/a_last.txt: block at line 133898: header file, but the block misses 'cost is:' (every block needs all three new lines)
+OK   b_2d (base + goal speed:, 2D mode)         rc 2 [2]  error: <tmp>/b.txt: block at line 8837: file without header, but the block has new speed lines (start speed:, goal speed: or cost is:)
+OK   b_k1 (same file, --speeds 1)               rc 2 [2]  error: <tmp>/b.txt: block at line 8837: file without header, but the block has new speed lines (start speed:, goal speed: or cost is:)
+OK   b_cost (base + cost is:, 2D)               rc 2 [2]  error: <tmp>/b_cost.txt: block at line 473: file without header, but the block has new speed lines (start speed:, goal speed: or cost is:)
+OK   c (K=2 file, --speeds 3)                   rc 2 [2]  error: data/speed_K2_control_set.txt: --speeds 3 does not match the file header 'speed levels: 2'
+OK   c_mesh (K=3 mesh with K=2 set)             rc 2 [2]  error: data/speed_K3_mesh_info.txt: expected exactly 32 initial configuration lines (one per abstract heading 0..31, K = 2), found 48
+OK   d (header file, no --speeds)               rc 2 [2]  error: data/speed_K2_control_set.txt: file has a speed header (speed levels: 2) but --speeds was not given (2D mode needs a file without header)
+OK   e_init (one initial line removed)          rc 2 [2]  error: <tmp>/e_init.txt: expected exactly 32 initial configuration lines (one per abstract heading 0..31, K = 2), found 31
+OK   e_goaltype (one inverse line removed)      rc 2 [2]  error: <tmp>/e_goaltype.txt: the inverse map (section 2) does not match section 1
+OK   start speed: line removed                  rc 2 [2]  error: <tmp>/x_ss.txt: block at line 66017: header file, but the block misses 'start speed:' (every block needs all three new lines)
+OK   goal speed: line removed                   rc 2 [2]  error: <tmp>/x_gs.txt: block at line 108: header file, but the block misses 'goal speed:' (every block needs all three new lines)
+OK   speed values: header removed               rc 2 [2]  error: <tmp>/x_hdr.txt: header is incomplete, missing 'speed values:' (all four lines are required)
+OK   --weight 0.5                               rc 2 [2]  error: --weight must be >= 1 in 4D mode (the DESIGN.md 4.1 bound needs w >= 1)
+OK   --h-scale 2                                rc 2 [2]  error: --h-scale must be in [0, 1]
+OK   3-integer start in 4D                      rc 2 [2]  error: --start needs 4 integers (i j theta v) in 4D mode, got '2 2 0'
+OK   start speed 3 with K=2                     rc 2 [2]  error: --start: speed 3 not in 1..2
+OK   goal outside the map                       rc 2 [2]  error: goal cell is outside the map
+OK   --planner foo                              rc 2 [2]  error: --planner must be one of lba, lba_strong, lazylba, mesh, all (got 'foo')
+OK   --speeds 5                                 rc 2 [2]  error: --speeds 5 is not in 1..4
+OK   --h-scale in 2D mode                       rc 2 [2]  error: --planner, --time-limit, --h-scale, --stats-out and --profile-heuristic need --speeds K (2D mode stays the upstream planner)
+OK   B-011 typo --timelimit                     rc 2 [2]  mesh_astar: unrecognized option `--timelimit' error: 4D mode stops on unknown options or extra arguments: unknown or incomplete option(s) --timelimit; extra argument(s) '
+OK   B-011 typo --hscale                        rc 2 [2]  mesh_astar: unrecognized option `--hscale' error: 4D mode stops on unknown options or extra arguments: unknown or incomplete option(s) --hscale; extra argument(s) '0.5'
+OK   B-011 unknown --bogus                      rc 2 [2]  mesh_astar: unrecognized option `--bogus' error: 4D mode stops on unknown options or extra arguments: unknown or incomplete option(s) --bogus
+OK   B-011 leftover argument                    rc 2 [2]  error: 4D mode stops on unknown options or extra arguments: extra argument(s) 'extra'
+OK   B-011 option without argument              rc 2 [2]  mesh_astar: option `--time-limit' requires an argument error: 4D mode stops on unknown options or extra arguments: unknown or incomplete option(s) --time-limit
+OK   B-012 --weight 1e40                        rc 2 [2]  error: --weight 1e40 is too large for a float (not finite after the cast)
+OK   B-012 --weight inf                         rc 2 [2]  error: --weight: not a finite number: 'inf'
+OK   B-012 --weight nan                         rc 2 [2]  error: --weight: not a finite number: 'nan'
+OK   B-012 --time-limit 1e400                   rc 2 [2]  error: --time-limit: not a finite number: '1e400'
+OK   2D unknown option (upstream: warn, go on)  rc 0 [0]  mesh_astar: unrecognized option `--bogus'
+OK   valid 4D run                               rc 0 [0]  
+OK   valid 2D run                               rc 0 [0]  
+OK   B-012 stats JSON                           strict JSON parse (no inf or nan) of a valid 4-planner stats file: True
+
+35 of 35 cases give the expected result

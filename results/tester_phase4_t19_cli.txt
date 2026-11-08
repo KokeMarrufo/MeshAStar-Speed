@@ -1,0 +1,54 @@
+Tester Phase 4: T19 and reader contract against the C++ loader (tests/test_phase4_cpp.py T19CppReaderReject)
+case, exit code, files written, last stderr line (temp paths shortened)
+a_first            exit 2  files 0   error: a_first.txt: block at line 5: header file, but the block misses 'cost is:' (every block needs all three new lines)
+a_last             exit 2  files 0   error: a_last.txt: block at line 133898: header file, but the block misses 'cost is:' (every block needs all three new lines)
+a_middle           exit 2  files 0   error: a_middle.txt: block at line 66665: header file, but the block misses 'cost is:' (every block needs all three new lines)
+b_2d               exit 2  files 0   error: b.txt: block at line 8837: file without header, but the block has new speed lines (start speed:, goal speed: or cost is:)
+b_cost_2d          exit 2  files 0   error: b_cost.txt: block at line 473: file without header, but the block has new speed lines (start speed:, goal speed: or cost is:)
+b_cost_k1          exit 2  files 0   error: b_cost.txt: block at line 473: file without header, but the block has new speed lines (start speed:, goal speed: or cost is:)
+b_k1               exit 2  files 0   error: b.txt: block at line 8837: file without header, but the block has new speed lines (start speed:, goal speed: or cost is:)
+c                  exit 2  files 0   error: /Users/jorgemarrufo/UWindsor/First Semester/Intro To AI/Final Project/data/speed_K2_control_set.txt: --speeds 3 does not match the file header 'speed lev
+c_mesh             exit 2  files 0   error: /Users/jorgemarrufo/UWindsor/First Semester/Intro To AI/Final Project/data/speed_K3_mesh_info.txt: expected exactly 32 initial configuration lines (one p
+d                  exit 2  files 0   error: /Users/jorgemarrufo/UWindsor/First Semester/Intro To AI/Final Project/data/speed_K2_control_set.txt: file has a speed header (speed levels: 2) but --spee
+e_goaltype         exit 2  files 0   error: e_goaltype.txt: the inverse map (section 2) does not match section 1
+e_init             exit 2  files 0   error: e_init.txt: expected exactly 32 initial configuration lines (one per abstract heading 0..31, K = 2), found 31
+e_init_2d          exit 2  files 0   error: e_init_2d.txt: expected exactly 16 initial configuration lines (one per abstract heading 0..15, K = 1), found 15
+e_init_k1          exit 2  files 0   error: e_init_2d.txt: expected exactly 16 initial configuration lines (one per abstract heading 0..15, K = 1), found 15
+f_last_block_2d    exit 2  files 0   error: /Users/jorgemarrufo/UWindsor/First Semester/Intro To AI/Final Project/data/base_mesh_info.txt: configuration 702, row 1 0 41 767: primitive 767 is not in
+f_last_block_k2    exit 2  files 0   error: /Users/jorgemarrufo/UWindsor/First Semester/Intro To AI/Final Project/data/speed_K2_mesh_info.txt: configuration 1538, row 1 0 59 5767: primitive 5767 is
+f_trunc_cs         exit 2  files 0   error: f_trunc_cs.txt: line 80383: file ends inside a point list
+f_trunc_cs_2d      exit 2  files 0   error: f_trunc_cs_2d.txt: line 20484: file ends inside a point list
+f_trunc_mesh       exit 2  files 0   error: f_trunc_mesh.txt: line 14738: file ends inside a Finals block
+f_trunc_mesh_2d    exit 2  files 0   error: f_trunc_mesh_2d.txt: line 5365: file ends inside a Finals block
+g_header_K3_as_2   exit 2  files 0   error: g_hdr3.txt: speed values must have K numbers
+g_header_K3_as_3   exit 2  files 0   error: g_hdr3.txt: speed values must have K numbers
+h_dup_id           exit 2  files 0   error: h_dup.txt: block at line 883: primitive ID 1388 appears twice
+i_values_count     exit 2  files 0   error: i_cnt.txt: speed values must have K numbers
+j_values_order     exit 2  files 0   error: j_ord.txt: speed values must be strictly increasing (s_K is the top speed)
+k_speed_mismatch   exit 2  files 0   error: k_mis.txt: block at line 314: speed lines do not match the abstract headings
+l_unknown_next     exit 2  files 0   error: l_next.txt: configuration 0, row 0 1 999999 -1: next configuration is not < 1728
+l_unknown_prim     exit 2  files 0   error: l_prim.txt: configuration 0, row 0 1 1 99999: primitive 99999 is not in the control set
+m_cost_text        exit 2  files 0   error: m_cost.txt: line 526: not a number: ' abc'
+n_empty_2d         exit 2  files 0   error: n_empty.txt: no primitives
+n_empty_cs         exit 2  files 0   error: n_empty.txt: file has no speed header, so it is a K = 1 file, but --speeds 2 was given
+n_empty_mesh       exit 2  files 0   error: n_empty.txt: expected exactly 32 initial configuration lines (one per abstract heading 0..31, K = 2), found 0
+o_missing          exit 2  files 0   error: cannot open control set file no_such_file.txt
+o_missing_map      exit 2  files 0   error: cannot open map file no_such.map
+ok_2d              exit 0  files 3   
+ok_k1              exit 0  files 5   
+ok_k2              exit 0  files 5   
+x_goal_speed       exit 2  files 0   error: x_gs.txt: block at line 108: header file, but the block misses 'goal speed:' (every block needs all three new lines)
+x_header           exit 2  files 0   error: x_hdr.txt: header is incomplete, missing 'speed values:' (all four lines are required)
+x_start_speed      exit 2  files 0   error: x_ss.txt: block at line 66017: header file, but the block misses 'start speed:' (every block needs all three new lines)
+broken inputs rejected with exit 2 and no output files: 37 of 37; valid inputs accepted (exit 0): 3 of 3
+
+CLI probes (20 x 30 empty map, K = 2, LBA*): exit code, first stderr line, time_limit and weight in the stats JSON
+4D --timelimit 5            -> (0, ["mesh_astar: unrecognized option `--timelimit'"], '0', '1')
+4D --hscale 0.5             -> (0, ["mesh_astar: unrecognized option `--hscale'"], '0', '1')
+4D --bogus                  -> (0, ["mesh_astar: unrecognized option `--bogus'"], '0', '1')
+4D --weight 1e40            -> (0, [], '0', 'inf')
+4D --weight inf             -> (2, ["error: --weight: not a finite number: 'inf'"], '', '')
+4D --weight 0.999           -> (2, ['error: --weight must be >= 1 in 4D mode (the DESIGN.md 4.1 bound needs w >= 1)'], '', '')
+4D --time-limit inf         -> (2, ["error: --time-limit: not a finite number: 'inf'"], '', '')
+4D --h-scale nan            -> (2, ["error: --h-scale: not a finite number: 'nan'"], '', '')
+2D --bogus                  -> (0, ["mesh_astar: unrecognized option `--bogus'"])

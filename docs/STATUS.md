@@ -1,16 +1,16 @@
 # STATUS
 
-Current phase: Phase 4 (C++ port)
-Current owner: Student (Phase 4; review_4 changes 1 to 3 done before coding, 4 and 5 planned for the Phase 4 gate, see FEEDBACK_LOG.md)
+Current phase: Phase 5 (Experiments), not started; waiting for the user
+Current owner: Student (Phase 5; review_5 required changes 1 to 4 must be done before any Phase 5 run, see review_5.md)
 Open high-severity bugs: none
-Latest Professor score: 74/100 projected (review_4.md, Phase 3 ACCEPTED)
+Latest Professor score: 78/100 projected (review_5.md, Phase 4 ACCEPTED)
 
 ## Phase checklist
 - [x] Phase 0: Setup (gate passed 2026-11-06, review round 1) (clone, build, original example, small benchmark slice, results/baseline_2d.csv, results/env.txt)
 - [x] Phase 1: Recon and design (docs/RECON.md, docs/DESIGN.md) (gate passed 2026-11-06)
 - [x] Phase 2: Primitives (speed-aware control sets and mesh info, K = 1 to 4) (gate passed 2026-11-06)
 - [x] Phase 3: Python prototype (4D LBA* and MeshA*) (gate passed 2026-11-06: Tester SIGN-OFF, Professor ACCEPTED, review round 1)
-- [ ] Phase 4: C++ port
+- [x] Phase 4: C++ port (gate passed 2026-11-07: Tester SIGN-OFF, Professor ACCEPTED, review round 1)
 - [ ] Phase 5: Experiments
 - [ ] Phase 6: Improvement iterations (3 to 6)
 - [ ] Phase 7: Report (docs/REPORT.md, docs/REPORT.pdf)
@@ -28,6 +28,9 @@ Latest Professor score: 74/100 projected (review_4.md, Phase 3 ACCEPTED)
 - Phase 2, Tester: final recheck OK (2026-11-06). B-009 and B-010 closed (reader rule per file, number_configurations.py rejects both bad files, validator C0; all 10 PNGs correct and byte-identical on regeneration). Fresh rebuild: all 22 files match phase2_counts.csv sha256; new speed_K4_changeL6.5 (2768 primitives, b = 43.25, 3384 configs) passes my independent checker with 0 problems; closest_turning_margin_pct agrees with my estimate (2.39 vs 2.39, 0.40 vs 0.39, 0.045 vs 0.056, 3.44 vs 3.44; x1.5 is the documented exact tie, kept by both estimators). Suite 61/61 OK, em dash grep clean. T19 reader reject tests listed in BUGS.md as open for the Phase 3 gate.
 - Phase 3, Tester: SIGN-OFF (2026-11-06). Own tests (tests/tester4d_lib.py: own map reader, path checker, 4D Dijkstra, generator seed 8704). T7 (tests/run_t7.py, 6 workers, 1594 s wall): 232 instances per K (112 crops, 120 short paper), 0 timeouts, MeshA* = LBA* = LBA*-strong cost at w = 1, h-scale 0.99 on all, same solved flags; own Dijkstra agrees on 28 crops per K; 4395 paths valid with my checker; w = 1.1, 2, 5 and h-scale 1.0 bound holds (h-scale 1.0, w = 1: 0 of 270 non-optimal); paper cost never grows with K. K = 1 equals results/baseline_2d.csv (cost, expansions, checked cells, primitive sequence) on 30 (instance, w) rows and my own ./mesh_astar runs; libc++ heap copy pops in the same order as real libc++ on 120000 ops with ties. Unsolvable (walled goal, start pocket, blocked goal, wall split, K = 2 and 3 included): no path from all planners, each closing exactly the reachable states counted by my search. path_check4d.py rejects 15 kinds of broken paths. T19 5/5 rejected, exit 2. Suite 104 tests OK (1 skip: T7b waits for Phase 4 C++), 138 s; em dash grep clean. No new bugs. Open: B-008 Low.
 - Phase 3, Professor: ACCEPTED (review_4.md, review round 1, projected 74/100). Gate passed 2026-11-06. Required changes 1 to 3 done before Phase 4 coding (FEEDBACK_LOG.md).
+- Phase 4, Tester: SIGN-OFF (2026-11-07), with B-011 to be fixed before Phase 5 runs start. Fresh clean build: exit 0, no warnings (results/tester_phase4_build.log); against upstream commit 12574ff only src/KC_testing.cpp and the Makefile changed, plus the new include/KC_speed4d.hpp and src/KC_speed4d.cpp; KC_search_params, KC_searching, KC_astar and the other 2D files untouched; KC_testing.cpp only adds code (the weight parse moved after the option loop). Own runner (tests/tester_phase4_2d.py, results/tester_phase4_2d_summary.txt): 2D mode equals the Phase 0 raw files in every non-time line on all 82 pairs (80 baseline pairs + README w = 1 and w = 8); --speeds 1 equals 2D (Solved, expansions, checked cells, cost, length, AOL, primitive sequence) on 82 of 82 pairs with the base files and 82 of 82 with the speed_K1 files, LBA*-strong same cost and checked cells <= LBA*. Proof contract (DESIGN 13 item 8): all 7 rows checked on src/KC_speed4d.cpp and on Py_Mesh4D.py, search4d_core.py, Py_LBA4D.py; every file:line is right and the code does what the row says. Review_4 change 4 (Tester part, tests/run_phase4_oracle.py, results/tester_phase4_oracle_summary.txt): own Dijkstra on all 120 short paper instances per K = 1..4 (480 runs, 0 timeouts, up to 173541 closed states); C++ LazyLBA*, LBA*, LBA*-strong and MeshA* at w = 1, h-scale 0.99: same solved flag and cost within 1e-5 on 1920 of 1920 planner rows (largest relative difference 2.88e-07); on 32 instances per K at (w, x) = (2, 0.99), (1, 1.0), (2, 1.0) the 4.1 bound holds on 1536 of 1536 rows (h-scale 1.0, w = 1: worst ratio 1.000000); all 3456 C++ paths valid with my checker, float32 sum equal to the reported cost. T19 against the C++ loader: 37 of 37 broken inputs (my 5 cases and their 17 variants in 4D, K = 1 and 2D, plus 20 new ones: truncated files, wrong K header, duplicate primitive ID, bad speed values, bad mesh rows, empty or missing files) exit 2 with no output files (results/tester_phase4_t19_cli.txt). CLI: w < 1, nan, inf refused in 4D (exit 2), 2D keeps the upstream weight rule, goal speed 0 equals the minimum over fixed goal speeds, timeout reported cleanly, 4D-only flags refused in 2D, Labyrinth (largest map) at K = 4 bitset = H x W x L / 8, non-square crops equal my Dijkstra. Suite: Ran 128 tests in 151.1 s, OK (new tests/test_phase4_cpp.py with T7b C++ vs Python counters on a small subset; test_upstream_files_unchanged now allows only the intended changes; SLOW_TESTS=1 adds the larger T7b subset and the K = 4 non-square cases, 25 tests in 74 s). Em dash grep clean. New: B-011 Medium (4D mode ignores unknown or mistyped options, for example --timelimit, so a run can lose its time limit), B-012 Low (--weight 1e40 overflows to inf, JSON line not valid). Open: B-008 Low.
+- Phase 4, Tester recheck (2026-11-07): condition met, SIGN-OFF stands. B-011 and B-012 fixed and closed, checked with my own commands on a fresh clean build (no warnings; upstream diff still only KC_testing.cpp and the Makefile plus the two new files). 4D mode refuses unknown options, leftover arguments, missing values and non-finite floats (exit 2, no files); 2D mode still warns and runs as upstream. My T1/T2 runner rerun on the fixed binary: 82 of 82 pairs pass for 2D, --speeds 1 base files and --speeds 1 speed_K1 files (results/tester_phase4_2d_summary.txt). New regression tests in tests/test_phase4_cpp.py; suite: Ran 131 tests in 153.4 s, OK. Open: B-008 Low.
+- Phase 4, Professor: ACCEPTED (review_5.md, review round 1, projected 78/100). Gate passed 2026-11-07. Required changes 1 to 4 (timing calibration, K = 1 anchor, heuristic_time_s fix, pilot with realistic limits) before Phase 5 runs start; change 5 at the Phase 5 gate.
 
 ## Phase evidence
 (Student pastes real command output here, per phase.)
@@ -466,3 +469,173 @@ images/phase3/search_K1_K4.png regenerated with clearer magenta markers. Asked t
 runtime hygiene to tests/run_t7.py and to keep slow tests behind a flag.
 Phase 4 next: C++ port following DESIGN 6, 9, 13; fill the C++ column of the contract table; LazyLBA* in T7.
 
+
+#### Demo tools: run4d.py --pretty and --plot (Student, 2026-11-06)
+Two optional flags for the class demo. Without them run4d.py prints the same JSON as before (checked: byte-identical
+output apart from search_time_s, with and without --no-path, against the previous version).
+- `--pretty`: a readable report instead of JSON: header (map, K, start, goal, w, h-scale), one table column per planner
+  (solved, cost, primitives, expansions, generated nodes, checked cells, peak OPEN, Python search time marked "not a result"),
+  a verdict line (costs equal? checked cells LBA* / MeshA* and LBA*-strong / MeshA*) and the path step by step
+  (at most 30 lines). Standard library only, works with /usr/bin/python3.
+- `--plot FILE.png`: map crop around start, goal and paths, one panel per planner, path coloured by speed level,
+  explored cells grey, MeshA* initial cells magenta, cost and checked cells in each title. Needs matplotlib
+  (.venv/bin/python); without it the CLI prints a clear error and exits with code 2 before searching. The drawing code is
+  draw_search() in scripts/phase3_visualize.py (factored out; images/phase3/search_K1_K4.png regenerates byte-identical).
+```
+$ .venv/bin/python "tools/Search Visualization/run4d.py" --map maps/Moscow_0_512.map --speeds 4 --start "112 417 1 1" \
+    --goal "123 402 6 0" --planner all --h-scale 0.99 --time-limit 60 --pretty --plot images/demo/moscow_K4.png
+Verdict: all costs are equal; checked cells LBA* / MeshA* = 84.21x; checked cells LBA*-strong / MeshA* = 33.83x.
+```
+This is one demo instance from the Python prototype, not an RQ result. Test suite after the change: 104 tests, OK (1 skipped).
+
+
+### Phase 4: C++ port (Student, 2026-11-06 to 2026-11-07)
+
+What was built: a 4D mode of ./mesh_astar, reached only with `--speeds K`. All 4D code is in the new files
+include/KC_speed4d.hpp and src/KC_speed4d.cpp (a port of the Phase 3 prototype: same readers and contract checks, same
+float32 order, std::priority_queue with the upstream comparator, so the same libc++ tie-breaking). Upstream files changed:
+src/KC_testing.cpp (new flags, dispatch, 2D reader-contract check) and the Makefile (one object). The 2D search code is
+not touched. Flags: --speeds K, --planner {lba, lba_strong, lazylba, mesh, all}, --weight (w < 1 refused in 4D mode),
+--h-scale, --time-limit (CPU s per planner, status "timeout"), --stats-out (one JSON line per planner with every counter
+of DESIGN 6.2 and 6.3), --profile-heuristic (heuristic_time_s), goal speed 0 = any. Closed bitset sized H x W x layers;
+configurations, prim IDs (< 12000) and map size come from the files. Deviations from DESIGN: DESIGN 13 item 9.
+Proof contract table with Python and C++ file:line: DESIGN 13 item 8. Code map: RECON.md section 9.
+
+#### Build (results/phase4_build.log)
+```
+$ make clean && make mesh_astar OPT1="-O3 -flto -Wno-unused-function"
+g++   -Wall -Werror -Wextra -O3 -flto -Wno-unused-function  -I include -c  src/KC_speed4d.cpp -o obj/KC_speed4d.o
+g++   -Wall -Werror -Wextra -O3 -flto -Wno-unused-function  -I include -o mesh_astar obj/KC_heap.o ... obj/KC_speed4d.o
+exit code: 0          (no warnings with -Wall -Werror -Wextra)
+```
+
+#### T1: 2D mode against Phase 0, and 2D timing (results/phase4_2d_regression_summary.txt)
+```
+$ /usr/bin/python3 scripts/phase4_2d_regression.py --repeats 3 --budget 3600
+pairs done: 82 of 82 (each pair = 3 planner rows)
+result files identical to Phase 0 (all lines except the time lines): 246 of 246 planner rows
+processes with a non-zero exit code: 0
+  LazyLBA*  n = 51  new / ref: median 0.9975 (IQR 0.9712 to 1.0126, min 0.8571, max 1.1361)
+  LBA*      n = 47  new / ref: median 1.0126 (IQR 0.9906 to 1.0234, min 0.8976, max 1.3843)
+  MeshA*    n = 47  new / ref: median 1.0069 (IQR 0.9838 to 1.0518, min 0.8822, max 1.2703)
+  noise: (max - min) / median of the reference repeats, median over rows 0.0865, max 0.6103
+```
+82 pairs = the 80 baseline (instance, weight) pairs plus the README example at w = 1 and w = 8. "ref" is the unchanged
+upstream code (git commit 12574ff) built with the same command; new and ref ran alternately, one process at a time,
+3 times each per pair (README pairs once). The median ratio per planner is between 0.9975 and 1.0126, inside the
+run-to-run noise of the reference binary itself (median spread 8.65%), so 2D timing is unchanged within noise. (The
+"sum new / sum ref" line in the summary file is dominated by the two single-run README pairs and is not used.)
+2D peak memory is unchanged by design (the upstream 324 MB bitset is kept in 2D mode, DESIGN 13 item 9).
+
+#### T2: --speeds 1 equals 2D (results/phase4_k1_equivalence_summary.txt)
+```
+$ /usr/bin/python3 scripts/phase4_k1_equivalence.py --workers 4 --time-limit 120 --budget 3600
+variant a = data/base_* files, variant b = data/speed_K1_* files (byte-identical to a: True)
+(pair, variant) runs done: 164 of 164
+  variant a lazylba     82 of  82 rows: all lines equal to 2D
+  variant a lba         82 of  82 rows: all lines equal to 2D
+  variant a mesh        82 of  82 rows: all lines equal to 2D
+  variant a lba_strong  82 of  82 rows: equal to 2D LBA* (checked cells <=)
+  (variant b: the same four lines, 82 of 82 each)
+timeouts: 0; max search time / limit = 0.1597
+LBA*-strong checked cells / LBA* checked cells, summed over variant a rows: 0.5754
+```
+Compared text: Solved, Expansions, Collision Checks, Path Cost, Path Length, AOL and the primitive sequence. The 4D code
+is a separate implementation, so this also checks the port against the upstream planners.
+
+#### Reader contract and CLI errors (results/phase4_reader_reject.txt)
+```
+$ /usr/bin/python3 scripts/phase4_reader_reject.py
+24 of 24 cases give the expected exit code
+```
+The 5 T19 cases (a) to (e) and their variants exit 2 in the C++ loader, in 4D and (for b and d) in 2D mode; also
+--weight 0.5, --h-scale 2, 3-integer states in 4D, speed out of range, goal outside the map, bad planner, --speeds 5,
+4D-only flags in 2D mode (all exit 2); one valid 4D and one valid 2D run (exit 0).
+Small checks (results/phase4_misc_checks.txt): --time-limit 0.05 on the README task at K = 4 gives status timeout,
+solved 0, cost -1, exit 0 for all four planners (T12); two identical K = 3 runs give identical counters (T10);
+bitset_bytes = H x W x L / 8 exactly, 332,660,736 bytes for MeshA* on Labyrinth at K = 4 (3384 layers) and 6,291,456
+for LBA* (64 layers) (T13).
+
+#### T7b: C++ against the Python prototype, and long paper instances (results/phase4_t7b_summary.txt)
+```
+$ /usr/bin/python3 scripts/phase4_t7b.py --part tester --workers 4 --time-limit 60 --budget 3600
+  w = 1.0, x = 0.99, K = 1..4:  696 of 696 planner rows equal in every compared field (each K)
+  w = 1.0 / 2.0 at x = 1.0, and w = 1.1 / 2.0 / 5.0 at x = 0.99, K = 1..4:  120 of 120 each
+  C++ cost against the Tester's Dijkstra (w = 1, x = 0.99, rel 1e-5): 336 of 336 planner rows agree
+  C++ LazyLBA* solved flag and cost equal to C++ LBA* (rel 1e-5): 1728 of 1728 instances
+  C++ timeouts: 0; max C++ search time / limit = 0.0335 (limit 60 s CPU)
+$ /usr/bin/python3 scripts/phase4_t7b.py --part fresh --workers 2 --time-limit 60 --py-limit 300 --budget 7200
+  set t7   K = 1..4: 48 planner rows each, 48 compared, 48 equal in everything; Python timeouts 0
+  set long K = 1: 12 rows, 9 compared, 9 equal; Python timeouts 3
+  set long K = 2: 12 rows, 6 compared, 6 equal; Python timeouts 6
+  set long K = 3: 12 rows, 3 compared, 3 equal; Python timeouts 9
+  set long K = 4: 12 rows, 3 compared, 3 equal; Python timeouts 9
+$ /usr/bin/python3 scripts/phase4_t7b.py --part long --workers 5 --time-limit 600 --budget 14400   (resumed twice, see below)
+$ /usr/bin/python3 scripts/phase4_t7b.py --part long_retry --workers 4 --time-limit 1800 --budget 7200
+  Part 3b (retry): the 8 planner runs of part 3 that hit the limit were run once more with a CPU limit of 1800 s:
+  8 solved, 0 timeouts again; max search time / retry limit = 0.1173
+  K = 1, 2, 3, 4, all maps: instances 80, same solved flag 80, solved 80, all three costs equal 80 (each K)
+  cost(K) <= cost(K - 1) (LBA* cost, both solved): 240 of 240 pairs hold
+  first pass (limit 600 s): timeouts or kills 8 of 960 planner runs, max search time / limit = 1.0001
+  after the retry: timeouts or kills 0 of 960 planner runs
+  K = 4, LBA* solved runs: median 1375141 expansions (max 11569909), median 156 primitives per path (max 330)
+```
+What this shows:
+- Part 1: on every planner row of the Tester's Phase 3 T7 CSV (5184 rows: 232 instances per K at w = 1, h-scale 0.99,
+  plus the 40-instance subset at five other settings) the C++ binary gives exactly the prototype's status, float32
+  cost, number of primitives, expansions, checked cells, generated nodes, heuristic calls, Finals entries scanned and
+  invalid, direct jumps and closed counts. So the port keeps the float32 order and the libc++ tie-breaking.
+- Part 2: 64 T7 instances and 16 long ones run fresh in both languages; every field is compared, also peak OPEN size,
+  the primitive sequence and the extra Finals counters: 213 of 213 compared planner rows equal. 27 Python planner runs
+  hit the 300 s wall limit on long instances and are not compared (9 of them also hit the 60 s C++ limit of this part).
+  Python is not an independent oracle (it copies the C++ rules, review_4); the independent checks are the Tester's
+  Dijkstra (Part 1) and the three-planner agreement on long instances (Part 3).
+- Part 3 (review_4 change 4): 20 long paper instances per map and K (top bucket quartile of the DESIGN 7.2 draw,
+  results/phase4_t7b_long_instances.csv; up to 341 primitives per path, up to 11.6 million LBA* expansions). At w = 1,
+  h-scale 0.99, LBA*, LBA*-strong and MeshA* agree on the solved flag and the cost (1e-5) on all 320 (instance, K)
+  pairs, after the retry. The largest search time of any solved first-pass run was 565.2 s (0.94 of the 600 s limit).
+- Process notes (rule 9): the long part was restarted once with more workers (resume kept 478 finished rows; the 3
+  runs in flight were rerun), and the Mac slept during the run, so its budget clock passed 14400 s and 3 tasks were left;
+  a resume finished them. The 8 first-pass timeouts were all LBA* or LBA*-strong on Labyrinth at K = 4, during the
+  time when 5 C++ workers and 2 Python workers shared the 5 performance and 6 efficiency cores; the same 8 runs took
+  134.6 s to 211.2 s of CPU in the retry with 4 workers. So a CPU-time limit depends on which core a run lands on when
+  more runs than performance cores are active. For Phase 5: at most 4 parallel workers (DESIGN 7.4 already says so),
+  and the timeout rate must be read with this in mind.
+Timing in this section is only for the limits; no RQ2 timing claim is made from these parallel runs.
+
+Open for the Tester at this gate: re-check the 7 contract rows (DESIGN 13 item 8) on the C++ code; T19 against the C++
+loader with the Tester's own files; T1 and T2 with the Tester's own runner; the Dijkstra run on all 120 short paper
+instances per K (review_4 change 4, Tester part).
+(Superseded: the Tester has since updated these tests; see the Phase 4 Tester recheck line in the Gate log, 131 tests OK.) Test suite after Phase 4 (`/usr/bin/python3 -m unittest discover -s tests`): Ran 104 tests in 135.866s, FAILED
+(failures=2). Both are expected at this point and belong to the Tester: test_phase2_primitives
+T2_KOneIdentity.test_upstream_files_unchanged ("upstream files changed": src/KC_testing.cpp and the Makefile changed
+on purpose, two files added) and test_phase3_prototype T7bPythonVsCpp.test_python_vs_cpp_4d (a placeholder that fails
+"C++ 4D exists now; implement the comparison"). All other 102 tests pass.
+
+#### Phase 4 follow-up: B-011 and B-012 fixed (Student, 2026-11-07)
+B-011: in 4D mode an unknown option, an option without its value, or a leftover argument now stops the run with exit 2
+before any file is opened (src/KC_testing.cpp main()). 2D mode is unchanged (getopt warns and goes on, as upstream).
+B-012: --weight and --h-scale must be finite after the cast to float, --time-limit must be finite (exit 2 otherwise),
+and the stats JSON writes null for any non-finite number (src/KC_speed4d.cpp). Details: FEEDBACK_LOG.md.
+```
+$ make clean && make mesh_astar OPT1="-O3 -flto -Wno-unused-function"      (results/phase4_build.log)
+exit code: 0          (no warnings)
+$ /usr/bin/python3 scripts/phase4_reader_reject.py                          (results/phase4_reader_reject.txt)
+OK   B-011 typo --timelimit                     rc 2 [2]
+OK   B-011 typo --hscale                        rc 2 [2]
+OK   B-011 unknown --bogus                      rc 2 [2]
+OK   B-011 leftover argument                    rc 2 [2]  error: 4D mode stops on unknown options or extra arguments: extra argument(s) 'extra'
+OK   B-011 option without argument              rc 2 [2]
+OK   B-012 --weight 1e40                        rc 2 [2]  error: --weight 1e40 is too large for a float (not finite after the cast)
+OK   B-012 --weight inf / nan, --time-limit 1e400   rc 2 [2] each
+OK   2D unknown option (upstream: warn, go on)  rc 0 [0]
+OK   B-012 stats JSON                           strict JSON parse (no inf or nan) of a valid 4-planner stats file: True
+35 of 35 cases give the expected result     (every refused 4D case also checked: no stats file written)
+$ /usr/bin/python3 scripts/phase4_2d_regression.py --repeats 1 --budget 400 --out results/phase4_2d_regression_recheck.csv ...
+result files identical to Phase 0 (all lines except the time lines): 246 of 246 planner rows
+$ /usr/bin/python3 -m unittest discover -s tests
+Ran 128 tests in 166.848s
+OK
+```
+The 2D re-check covers all 82 pairs (not only a few rows); its times are not used (it ran next to the test suite).
+The proof-contract line numbers in DESIGN 13 item 8 are unchanged (the edits in src/KC_speed4d.cpp are below them).

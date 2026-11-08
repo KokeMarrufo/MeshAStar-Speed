@@ -3,8 +3,8 @@ ERR =  -Wall -Werror -Wextra
 OPT1 = -O3 -flto -fuse-linker-plugin 
 CFLAGS = $(ERR) $(OPT1) 
 
-OBJECTS = obj/KC_heap.o obj/KC_searching.o obj/KC_structs.o obj/KC_testing.o obj/KC_search_params.o obj/KC_algorithms.o
-HEADERS = include/rassert.hpp include/common.hpp include/KC_astar.hpp include/KC_heap.hpp include/KC_searching.hpp include/KC_structs.hpp include/KC_search_params.hpp include/KC_algorithms.hpp
+OBJECTS = obj/KC_heap.o obj/KC_searching.o obj/KC_structs.o obj/KC_testing.o obj/KC_search_params.o obj/KC_algorithms.o obj/KC_speed4d.o
+HEADERS = include/rassert.hpp include/common.hpp include/KC_astar.hpp include/KC_heap.hpp include/KC_searching.hpp include/KC_structs.hpp include/KC_search_params.hpp include/KC_algorithms.hpp include/KC_speed4d.hpp
 
 OUTPUT = mesh_astar
 

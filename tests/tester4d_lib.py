@@ -22,6 +22,7 @@ import random
 import struct
 import subprocess
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
@@ -205,9 +206,10 @@ def f32_path_sum(by_id, path):
 # Own Dijkstra on the 4D lattice
 # ----------------------------------------------------------------------------------------------
 
-def dijkstra(grid, by_a, K, start, goal=None, limit_states=None):
+def dijkstra(grid, by_a, K, start, goal=None, limit_states=None, deadline=None):
     """Uniform-cost search over states (i, j, a). Edge = primitive whose whole trace is free.
-    Returns (cost or None, number of closed states, closed set if no goal given)."""
+    Returns (cost or None, number of closed states, closed set if no goal given).
+    deadline: time.time() value; past it the search stops and returns ("timeout", closed, None)."""
     H, W = grid.H, grid.W
     free = grid.free
     succ = []
@@ -228,6 +230,8 @@ def dijkstra(grid, by_a, K, start, goal=None, limit_states=None):
             return d, len(closed), None
         if limit_states and len(closed) > limit_states:
             return "limit", len(closed), None
+        if deadline is not None and (len(closed) & 1023) == 0 and time.time() > deadline:
+            return "timeout", len(closed), None
         for (di, dj, a2, c, tr) in succ[a]:
             nxt = (i + di, j + dj, a2)
             if nxt in closed:

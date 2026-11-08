@@ -1,0 +1,48 @@
+22:39:53 part long: time limit 600 s, budget 14400 s, workers 3
+22:39:54 batch: 960 tasks, 0 already done (resume), 960 to run, 3 workers, budget 14400 s
+22:40:01 batch: 25 / 960 done, 7 s
+22:40:08 batch: 50 / 960 done, 15 s
+22:40:14 batch: 75 / 960 done, 20 s
+22:40:18 batch: 100 / 960 done, 24 s
+22:40:27 batch: 125 / 960 done, 34 s
+22:40:51 batch: 150 / 960 done, 57 s
+22:41:16 batch: 175 / 960 done, 83 s
+22:42:02 batch: 200 / 960 done, 128 s
+22:42:59 batch: 225 / 960 done, 185 s
+22:43:58 batch: 250 / 960 done, 244 s
+22:44:35 batch: 275 / 960 done, 281 s
+22:45:19 batch: 300 / 960 done, 326 s
+22:45:38 batch: 325 / 960 done, 345 s
+22:45:57 batch: 350 / 960 done, 363 s
+22:47:07 batch: 375 / 960 done, 434 s
+22:48:42 batch: 400 / 960 done, 528 s
+22:51:32 batch: 425 / 960 done, 698 s
+22:56:18 batch: 450 / 960 done, 985 s
+23:00:58 batch: 475 / 960 done, 1265 s
+23:02:02 restarted with 5 workers (resume); the 3 runs in flight were stopped and will be rerun
+23:02:03 part long: time limit 600 s, budget 14400 s, workers 5
+23:02:03 batch: 960 tasks, 478 already done (resume), 482 to run, 5 workers, budget 14400 s
+23:03:22 batch: 25 / 482 done, 79 s
+23:04:22 batch: 50 / 482 done, 139 s
+23:05:07 batch: 75 / 482 done, 184 s
+23:05:37 batch: 100 / 482 done, 215 s
+23:06:13 batch: 125 / 482 done, 250 s
+23:08:44 batch: 150 / 482 done, 401 s
+23:11:04 batch: 175 / 482 done, 541 s
+23:16:33 batch: 200 / 482 done, 870 s
+23:22:56 batch: 225 / 482 done, 1253 s
+23:28:22 batch: 250 / 482 done, 1579 s
+23:29:58 batch: 275 / 482 done, 1675 s
+23:31:28 batch: 300 / 482 done, 1765 s
+23:32:08 batch: 325 / 482 done, 1805 s
+23:32:49 batch: 350 / 482 done, 1846 s
+23:34:57 batch: 375 / 482 done, 1974 s
+23:37:48 batch: 400 / 482 done, 2145 s
+23:43:34 batch: 425 / 482 done, 2491 s
+00:05:12 batch: 450 / 482 done, 3789 s
+09:15:30 batch: 475 / 482 done, 36807 s
+09:15:30 batch: total time budget reached, no new tasks are started
+09:17:49 batch: finished 479, left 3 (rerun the same command to resume), 36946 s
+09:20:12 part long: time limit 600 s, budget 3600 s, workers 3
+09:20:12 batch: 960 tasks, 957 already done (resume), 3 to run, 3 workers, budget 3600 s
+09:23:25 batch: finished 3, left 0 (rerun the same command to resume), 193 s
