@@ -324,9 +324,15 @@ void print_help() {
     cout << "   --h-scale x           h = x * d / s_K, x in [0, 1] (default 1.0; 0 = Dijkstra)\n";
     cout << "   --time-limit s        CPU seconds per planner, 0 = none (default); a timeout is reported as status timeout\n";
     cout << "   --stats-out FILE      one JSON line per planner with all counters\n";
-    cout << "   --profile-heuristic   also measure heuristic_time_s (slower; use a separate run for timing)\n";
+    cout << "   --mem-limit-mb M      stop a planner when its search memory estimate passes M MiB, 0 = none (default);\n";
+    cout << "                         reported as status memout\n";
+    cout << "   --profile-heuristic   also measure heuristic_time_s and the Finals loop times (slower; use a separate run for timing)\n";
     cout << "   --out-prefix str      result file prefix as in 2D mode; \"-\" = no result files\n";
-    cout << "   Exit code: 0 after a search (solved, unsolved or timeout), 2 for a bad file or argument.\n";
+    cout << "   --opt LIST            Phase 6 opt-in optimizations, comma separated (default none):\n";
+    cout << "                         finals (MeshA* Finals grouped by end cell), corridor (MeshA* corridor skipping),\n";
+    cout << "                         paged (CLOSED as a paged bitset); 'none' = no optimization\n";
+    cout << "   Exit code: 0 after a search (solved, unsolved, timeout or memout), 2 for a bad file or argument,\n";
+    cout << "   3 if a planner stopped with an internal error (its stats line has status error).\n";
     cout << "   Without --speeds the program is the unchanged upstream 2D planner; the 4D-only flags are refused there.\n";
 }
 
@@ -361,6 +367,8 @@ int main(int argc, char* argv[]) {
         {"h-scale",    required_argument, 0, 'X'},
         {"stats-out",  required_argument, 0, 'S'},
         {"profile-heuristic", no_argument, 0, 'F'},
+        {"mem-limit-mb", required_argument, 0, 'M'},
+        {"opt",        required_argument, 0, 'O'},  // Phase 6, opt-in optimizations (docs/ITERATIONS.md)
         {0, 0, 0, 0}
     };
 
@@ -385,6 +393,8 @@ int main(int argc, char* argv[]) {
                 case 'X': any_4d_flag = true; opt4.h_scale = s4d::parse_double_strict(optarg, "--h-scale"); break;
                 case 'S': any_4d_flag = true; opt4.stats_out = optarg; break;
                 case 'F': any_4d_flag = true; opt4.profile_heuristic = true; break;
+                case 'M': any_4d_flag = true; opt4.mem_limit_mb = s4d::parse_double_strict(optarg, "--mem-limit-mb"); break;
+                case 'O': any_4d_flag = true; s4d::parse_opt_list(optarg, opt4); break;
                 case '?': unknown_opts += string(" ") + (optind - 1 < argc ? argv[optind - 1] : "?"); break;
             }
         } catch (const s4d::FileError &e) {
@@ -428,7 +438,7 @@ int main(int argc, char* argv[]) {
         return s4d::run_single_4d(opt4);
     }
     if (any_4d_flag) {
-        cerr << "error: --planner, --time-limit, --h-scale, --stats-out and --profile-heuristic need --speeds K "
+        cerr << "error: --planner, --time-limit, --h-scale, --stats-out, --mem-limit-mb, --profile-heuristic and --opt need --speeds K "
                 "(2D mode stays the upstream planner)" << endl;
         return 2;
     }

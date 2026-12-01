@@ -95,11 +95,20 @@ struct Options4D {
     int speeds = 0;
     double time_limit = 0.0;           // CPU seconds per planner, 0 = none
     double h_scale = 1.0;
+    double mem_limit_mb = 0.0;         // search memory estimate limit per planner, 0 = none (status memout)
     bool profile_heuristic = false;
+    // Phase 6 (docs/ITERATIONS.md): opt-in optimizations, --opt LIST (comma separated). All are off by default,
+    // so the default search, its counters and the T7b parity with the Python prototype do not change.
+    //   finals   : MeshA* Finals rows grouped by end cell and sorted by cost (iteration 1)
+    //   corridor : MeshA* corridor skipping through cells with one non-initial successor (iteration 2)
+    //   paged    : CLOSED as a paged bitset, pages of 32 x 32 cells made on first use (iteration 3)
+    std::string opt;                   // the text given to --opt ("" = none)
+    bool opt_finals = false, opt_corridor = false, opt_paged = false;
 };
 
 // Runs the 4D single mode. Returns the process exit code (0 after a search, solved or not,
-// also on a timeout; 2 for a bad file or a bad argument).
+// also on a timeout or memout; 2 for a bad file or a bad argument; 3 if a planner stopped with
+// status "error", whose stats line is still written).
 int run_single_4d(const Options4D& opt);
 
 // 2D mode (no --speeds): check the DESIGN.md 2.6 contract on the control set and the mesh file
@@ -109,5 +118,7 @@ int check_2d_files(const std::string& prim_file, const std::string& mesh_file);
 // Strict number parsing for the CLI (whole token must be a number).
 double parse_double_strict(const std::string& text, const std::string& what);
 int parse_int_strict(const std::string& text, const std::string& what);
+// Phase 6: parse the --opt list into opt (throws FileError for an unknown name).
+void parse_opt_list(const std::string& text, Options4D& opt);
 
 }  // namespace s4d
