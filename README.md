@@ -1,216 +1,120 @@
-# MeshA\*: Efficient Path Planning With Motion Primitives
+# MeshAStar-Speed: MeshA\* with speed, states (i, j, theta, v)
 
-[![Paper](https://img.shields.io/badge/AAAI_Digital_Library-Paper_Page-green.svg)](https://ojs.aaai.org/index.php/AAAI/article/view/41004)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Conference](https://img.shields.io/badge/Conference-AAAI_2026-blue)](https://aaai.org/)
-[![Language](https://img.shields.io/badge/C%2B%2B-17-00599C.svg)](https://isocpp.org/)
-[![Language](https://img.shields.io/badge/Python-3.8%2B-3776AB.svg)](https://www.python.org/)
-[![Jupyter](https://img.shields.io/badge/Jupyter-Notebook-F37626.svg)](https://jupyter.org/)
+COMP 8700 Introduction to Artificial Intelligence, Fall 2026, University of Windsor. Final project by
+Juan Jorge Marrufo Algarra.
 
-This repository contains the official implementation of **MeshA\***, a kinodynamic path planning algorithm presented at the **AAAI Conference on Artificial Intelligence (2026)**.
+This project extends **MeshA\*** (Agranovskiy and Yakovlev, AAAI-26), a motion-primitive path planner that runs standard
+A\* on a graph of *extended cells*, from states (i, j, theta) to **(i, j, theta, v)**, where v is one of K = 1 to 4
+discrete speed levels. It asks whether MeshA\*'s speedup over lattice-based A\* (LBA\*) grows as speed multiplies the
+number of primitives per state, and answers with proofs, a C++ implementation inside the upstream code, and a
+pre-registered experiment on the paper's four maps.
 
-MeshA* solves path planning problems with differential constraints using a finite set of motion primitives. Unlike conventional **Lattice-Based A\* (LBA\*)**, which searches directly over the state lattice, MeshA* operates on **Extended Cells**. This abstraction allows the algorithm to perform early pruning of unpromising trajectory bundles while guaranteeing both completeness and solution optimality. Empirically, MeshA* reduces runtime by **1.5–2x** compared to state-of-the-art baselines in cluttered environments.
+**Built on upstream work.** MeshA\*, the mesh graph, the numbering tools, the 2D control set, the maps and the 2D benchmark
+instances come from [PathPlanning/MeshAStar](https://github.com/PathPlanning/MeshAStar) (MIT license, see
+`LICENSE.txt`). The original upstream README is kept in [`docs/UPSTREAM_README.md`](docs/UPSTREAM_README.md). Please cite
+the AAAI paper (citation below) for MeshA\* itself.
 
+## Documents
 
-## 🔍 Visual Comparison
+| document | what it is |
+|---|---|
+| [`docs/REPORT.md`](docs/REPORT.md) / [`docs/REPORT.pdf`](docs/REPORT.pdf) | the final report (method, proofs, results, threats to validity) |
+| [`docs/HOW_TO_RUN.md`](docs/HOW_TO_RUN.md) | step-by-step build, run, test and reproduction guide |
+| [`docs/DESIGN.md`](docs/DESIGN.md) | full design, proofs (4.1 bounded-cost theorem, 5 optimality) and pre-registered protocol (7) |
+| [`docs/ITERATIONS.md`](docs/ITERATIONS.md) | the three Phase 6 improvement iterations, with before and after numbers |
+| [`docs/STATUS.md`](docs/STATUS.md) | phase checklist, gate log and evidence |
+| [`docs/PHASE5_RUNBOOK.md`](docs/PHASE5_RUNBOOK.md) | how the Phase 5 day and night passes were run |
+| [`docs/BUGS.md`](docs/BUGS.md), [`docs/FEEDBACK_LOG.md`](docs/FEEDBACK_LOG.md), [`docs/reviews/`](docs/reviews/) | Tester bug log, review answers, Professor reviews |
 
-The following animations demonstrate the qualitative difference in state-space exploration between the baseline and the proposed method.
+## What is new in this project
 
-* **LBA\*** (Left): Exhibits a high branching factor, explicitly expanding full bundles of primitives at every visited state.
-* **MeshA\*** (Right): Propagates as a wavefront across grid cells. The blue primitive bundles shown at Initial Extended Cells are visualized to illustrate the kinematic constraints guiding the search.
+- **Speed model.** Speeds s_v = 1.00, 1.25, 1.50, 1.75; a yaw-rate turning rule max(s_v, s_v') x curvature <= 0.5295
+  (sharp curves are removed at high speed); travel-time cost 2L / (s_v + s_v'). K = 1 is bit-identical to the paper.
+- **Control sets** for K = 1 to 4 and five sweep sets (`tools/Speed primitives/`, `data/speed_K*`, `data/sweeps/`).
+  Primitives per state grow 24.00, 44.25, 50.00, 51.75; Finals rows grow 9.2 times while configurations grow 3.85 times.
+- **Theory.** The 4D problem reduces to the paper's setting through an abstract heading a = (v - 1) x 16 + theta (the
+  paper's Appendix D idea), and a new invariant proof bounds the code's cost by w x max(1, x / 0.99333) x C\*, so MeshA\*
+  is exactly optimal at h-scale 0.99 and within 1.00672 C\* at the paper's h-scale 1.0.
+- **LBA\*-strong**, a stronger lattice baseline that checks each shared trace once.
+- **C++ 4D mode** behind `--speeds K` (`src/KC_speed4d.cpp`, `include/KC_speed4d.hpp`); 2D mode is unchanged.
+- **Phase 6 options** `--opt finals,corridor,paged` (opt-in; the default search is the Phase 5 search).
 
-<p align="center">
-<table>
-  <tr>
-    <td align="center"><b>Lattice-Based A* (Baseline)</b></td>
-    <td align="center"><b>MeshA* (Proposed)</b></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/lba_demo.gif" width="400" alt="LBA Search"></td>
-    <td align="center"><img src="images/mesha_demo.gif" width="400" alt="MeshA Search"></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center">
-      <em>
-        Visualization of the search frontier on a small map.<br>
-        (Animations generated using the <code>Search Visualization</code> tools provided in this repository).
-      </em>
-    </td>
-  </tr>
-</table>
-</p>
+## Headline results
 
-## 📂 Repository Structure
+Phase 5 (16,428 result rows, 0 timeouts, 0 errors; times from the idle-machine night pass only):
 
-The project is organized into a high-performance C++ core and a Python-based ecosystem for analysis and visualization:
+- **RQ1, correctness.** 0 of 320 (instance, K) pairs differ in cost at h-scale 0.99 across LBA\*, LBA\*-strong and
+  MeshA\*. At h-scale 1.0 the largest cost / C\* is 1.000158, inside the proved bound 1.00672.
+- **RQ2, speed.** H1 (MeshA\*'s speedup grows with K) is supported in **23 of 24** (map, weight, baseline) cells (22 of 24
+  without load-flagged runs). A cell that misses the pre-registered rule is reported as "not shown at n = 32", never as "no effect". At w = 1:
+
+  | map | speedup vs LBA\*, K = 1 to K = 4 | speedup vs LBA\*-strong, K = 1 to K = 4 |
+  |---|---|---|
+  | AR0304SR | 1.43x to 3.74x | 1.39x to 3.45x |
+  | ht_0_hightown | 1.20x to 2.96x | 1.18x to 2.79x |
+  | Moscow_0_512 | 1.48x to 3.38x | 1.44x to 3.18x |
+  | Labyrinth | 1.72x to 4.50x | 1.68x to 4.29x |
+
+- **Why.** MeshA\* generates far fewer nodes as K grows (less heap work); against LBA\*-strong its collision-check saving
+  stays flat. The b\* gap between LBA\* and MeshA\* grows with K (Page z = 21.70).
+- **RQ3, memory.** MeshA\*'s search memory is 0.583 of LBA\*'s at K = 1 and 0.273 at K = 4.
+
+Phase 6 (`--opt finals,corridor,paged`, interleaved 4-repeat benchmark, K = 4): MeshA\* **1.116x faster**, its speedup over
+LBA\*-strong **3.13x to 3.46x**, peak RSS **215.8 to 117.4 MiB (-46%)**, and the Labyrinth closed set **317 MiB to 14 to
+18 MiB**, with 0 cost changes. **161 of 161 tests pass.**
+
+![MeshA\* speedup against K](images/phase5/rq2_speedup_vs_K.png)
+
+## Quick start
+
+```bash
+# build (Apple clang needs this OPT1 override; the Makefile is unchanged)
+make clean && make mesh_astar OPT1="-O3 -flto -Wno-unused-function"
+
+# 2D mode, exactly as upstream
+./mesh_astar --mode single --map maps/Labyrinth.map --prim data/base_control_set.txt \
+  --mesh data/base_mesh_info.txt --start "124 180 4" --goal "631 742 0" --out-prefix "./" --weight 8.0
+
+# 4D mode: K = 4 speed levels, start speed 1, goal any speed (0), all four planners
+./mesh_astar --mode single --speeds 4 --map maps/AR0304SR.map \
+  --start "402 292 0 1" --goal "93 333 15 0" --planner all --out-prefix - --stats-out stats.jsonl
+
+# 4D MeshA* with the Phase 6 optimizations
+./mesh_astar --mode single --speeds 4 --map maps/AR0304SR.map \
+  --start "402 292 0 1" --goal "93 333 15 0" --planner mesh --opt finals,corridor,paged --out-prefix -
+
+# tests (plain unittest, about 4 minutes)
+/usr/bin/python3 -m unittest discover -s tests
+```
+
+Everything else (regenerating control sets, Phase 5 and Phase 6 runs, analysis, the PDF) is in
+[`docs/HOW_TO_RUN.md`](docs/HOW_TO_RUN.md).
+
+## Repository structure
 
 ```text
 .
-├── data/                          # Configuration files (e.g., control sets)
-├── images/                        # Generated visual assets (GIFs, plots)
-├── include/                       # Header files for the C++ implementation
-├── maps/                          # Benchmark maps (MovingAI format) and scenarios
-├── media/                         # AAAI presentation materials (slides, poster) and supplementary visuals
-├── res/                           # Output directory for search results (trajectories and benchmark logs)
-├── src/                           # Core C++ source code (High-performance MeshA* & LBA*)
-├── tools/                         # Python ecosystem for analysis and pre-computation
-│   ├── common/                    # Shared utilities (graphics, data structures)
-│   ├── Search Visualization/      # Educational Python implementation of MeshA*/LBA* for interactive visualization (not optimized for speed)
-│   ├── Experiment Process/        # Notebooks for analyzing benchmark results from 'res/' and generating paper tables/plots
-│   ├── Generating control set/    # Tools for pre-computing custom motion primitives
-│   ├── Numbering configurations/  # Pre-computation of Mesh Graph information (configurations' IDs and transition table), see Paper Appendix
-│   └── Playground/                # Easy Entry Point: Notebooks to compile/run C++ code and plot resulting trajectories
-├── Makefile                       # Build configuration
-└── README.md                      # Project documentation
+├── data/                     # control sets and mesh files: upstream base/add, speed_K1..K4, sweeps/
+├── docs/                     # REPORT, HOW_TO_RUN, DESIGN, ITERATIONS, STATUS, BUGS, reviews, upstream README
+├── images/                   # upstream figures; phase2/, phase3/, phase5/, phase6/ project figures
+├── include/                  # C++ headers (KC_speed4d.hpp is new)
+├── maps/                     # MovingAI maps and scenarios (upstream)
+├── media/                    # upstream paper and AAAI materials
+├── res/                      # upstream benchmark results (paper instances)
+├── results/                  # every CSV, log and summary behind the numbers in the docs
+├── scripts/                  # project scripts: Phase 1 to 6 runners and analysis
+├── src/                      # C++ sources (KC_speed4d.cpp is new; KC_testing.cpp adds the 4D CLI)
+├── tests/                    # 161 unittest tests (Tester-owned)
+├── tools/                    # upstream Python tools + Speed primitives/ and the 4D prototype in Search Visualization/
+├── Makefile                  # upstream build file (unchanged)
+└── LICENSE.txt               # upstream MIT license
 ```
 
-## 🚀 Getting Started
+## Citation of the upstream work
 
-### 1. Quick Start (Playground)
+Agranovskiy, M., & Yakovlev, K. (2026). MeshA\*: Efficient Path Planning with Motion Primitives. Proceedings of the AAAI
+Conference on Artificial Intelligence, 40(43), 36785-36792. https://doi.org/10.1609/aaai.v40i43.41004
 
-The easiest way to test the planner is via the **Playground**.
-
-1. Navigate to `tools/Playground/`.
-2. Open `Analysis.ipynb`.
-3. This notebook automatically compiles the C++ code, runs the planner on a test scenario, and plots the resulting trajectory.
-
-### 2. Building & Running via CLI
-
-To build the project manually:
-
-```bash
-make mesh_astar
-```
-
-To view available command-line arguments:
-
-```bash
-./mesh_astar --help
-```
-
-**Run a Benchmark:** To run a massive benchmark (requires configuring the test cases hardcoded at the beginning of `src/KC_testing.cpp`):
-
-```bash
-./mesh_astar --mode benchmark
-```
-
-**Run a Single Test:** You can run the planner on a specific instance by passing the map, control set, and coordinates directly. For example:
-
-```bash
-./mesh_astar --mode single --map maps/Labyrinth.map --prim data/base_control_set.txt --mesh data/base_mesh_info.txt --start "124 180 4" --goal "631 742 0" --out-prefix "./" --weight 8.0
-```
-
-## 🔬 Research Workflow
-
-If you intend to modify the algorithm or reproduce the full paper experiments, we recommend the following workflow:
-
-1. **Generate Control Set:**
-Create a desired control set of motion primitives (varying in expressiveness, length, etc.) using `tools/Generating control set/base_control_set_generation.ipynb`.
-2. **Pre-compute Mesh Graph:**
-Run the `run.py` script in `tools/Numbering configurations/` for your control set. This numbers the configurations and pre-calculates the transition table (as described in the Appendix).
-3. **Validate Quality:**
-Use `tools/Playground/` to generate single trajectories with your new control set and verify the path quality.
-4. **Visualize Behavior:**
-Use `tools/Search Visualization/` to generate animations and inspect how the new control set affects the search frontier and branching factor.
-5. **Benchmark:**
-Configure the scenarios in `src/KC_testing.cpp` and run `./mesh_astar --mode benchmark`. Finally, use `tools/Experiment Process/` to parse the results and generate performance tables.
-
-
-
-## 📉 Effective Branching Factor (Visual Analysis)
-
-To fully appreciate the efficiency of **MeshA\***, we must analyze how the Search Tree expands compared to standard Lattice-based approaches (LBA*).
-
-
-<p align="center">
-  <img src="images/big_mesha_demo.gif" width="90%" alt="MeshA Effective Branching Factor Visualization">
-  <br>
-  <em>
-    <b>Figure: Visualization of the Effective Branching Factor.</b><br>
-    If several primitives share the same collision trace, MeshA* treats them as an indistinguishable group; that is, it explores them simultaneously by expanding their common trace cell-by-cell. Thus, in this case, for MeshA* there is no difference whether this collision trace contained several primitives or only one — the computational complexity of exploration remains the same. In this visualization, after trajectory reconstruction, we illustrate this concept by showing only one random representative for each indistinguishable group (other primitives are discarded). This reveals the true computational complexity, in other words — the effective branching factor during the search process of MeshA*.
-  </em>
-</p>
-
-<details>
-<summary><b>📖 Click to read the detailed theoretical explanation</b></summary>
-<br>
-
-To fully appreciate the efficiency of **MeshA\***, we must analyze how the Search Tree expands compared to standard Lattice-based approaches (LBA*). This section explains the rationale behind fading out specific primitives at the end of the MeshA* visualization.
-
-### 1. The Baseline: Branching in Lattice A*
-
-In standard Lattice A* (LBA*), the search operates on states managed within a **Search Tree** (typically implemented via an *OPEN list* or priority queue).
-When the algorithm extracts a state from the tree, it applies the entire control set (e.g., a bundle of $N=7$ motion primitives for a specific heading) to generate successors.
-
-* **Mechanism:** One node is removed from the search tree, and exactly $N$ new nodes are added back.
-* **Result:** The branching factor is fixed and constant ($B_{LBA*} = N$). The algorithm is forced to commit to the full length of every primitive immediately, regardless of the environment.
-
-### 2. MeshA* Mechanics: Geometric Expansion
-
-To compare this with MeshA*, we consider the **Initial Extended Cell** — the node where a fresh bundle of primitives originates (forming an initial configuration in this node). This is the direct equivalent of an LBA* state.
-
-The expansion process in MeshA* is fundamentally different because it is strictly driven by grid geometry.
-When expanding an Extended Cell, we look at where the primitives in the current configuration move next. Formally, according to the successor generation algorithm, we group together all primitives that enter the exact same neighboring grid cell. We then create a successor node in that cell, assigning it a configuration consisting of those specific primitives.
-
-Thus, the configurations of the generated successors form a disjoint partition of the parent's configuration.
-
-### 3. Analysis of Branching for MeshA*
-
-This geometric partitioning directly impacts the branching factor:
-
-* **Case A: No Physical Divergence.** If all primitives in the current configuration proceed to the *same* neighbor (e.g., the whole bundle moves Right), MeshA* generates only one successor, whose configuration contains the exact same set of primitives. Thus, we extracted 1 node from the Search Tree and added 1 node back. The number of open "search branches" does not increase.
-
-* **Case B: Physical Divergence.** Branching occurs *only* when the primitives physically separate into different cells (e.g., some move Right, others move Top). In this case, we extract 1 node and add $k > 1$ nodes back (where $k$ is the number of successor cells).
-
-Theoretically, if we were to traverse the search tree all the way to the primitive endpoints (the set of $\texttt{Finals}$), the sum of all accumulated physical divergences would eventually equal $N$, matching the LBA* branching factor.
-
-### 4. The Key Advantage: Partial Expansion
-
-However, the core advantage of MeshA* is partial cell-level expansion: the search often terminates or prunes a branch *before* the primitives fully diverge.
-
-Instead of paying the full cost of $N$ branches immediately (as LBA* does), MeshA* adds new nodes to the Search Tree *only* when a physical geometric split actually occurs during the explored path.
-This implies that the **Effective Branching Factor** $B_{MeshA*}$ — the number of nodes actually processed — is significantly lower than $N$.
-
-### 5. Interpreting the Visualization
-
-The animations provided in this repository demonstrate this concept via a post-processing filtering step:
-
-1. **Search Phase:** We visualize the full blue bundles (at Initial Extended Cells) to show that the search respects kinematic constraints.
-2. **Post-Processing:** At the end of the search, after path reconstruction, for every bundle originating from an Initial Extended Cell, we analyze how far it was expanded.
-    * For every group of primitives that remained *indistinguishable* (i.e., did not physically diverge) up to the point where expansion stopped, we retain only *one representative* (selected arbitrarily from the group).
-    * All other primitives in that group are discarded — they did not impact the search complexity.
-
-**Conclusion:** The resulting sparse tree provides visual proof that MeshA* implicitly groups trajectories, achieving a significantly lower effective branching factor than the theoretical maximum utilized by standard Lattice-based approaches.
-
-### 6. Technical Implementation Details
-
-To realize this visualization in code, we perform a post-processing pass over the search tree (examining regular extended cells from the OPEN list and all visited (both in OPEN and in CLOSED) initial extended cells).
-
-1. **The Search Frontier (Regular Extended Cells in OPEN):**
-   These nodes represent branches where the primitives have been partially explored but not yet fully traversed.
-   * For each Regular Cell in `OPEN`, we inspect its `Finals` set (the subset of primitives that successfully reached this specific cell from the parent Initial configuration).
-   * Since all primitives in `Finals` followed the same collision trace to get here, they form an **indistinguishable group**.
-   * We arbitrarily select **one primitive** $p \in \text{Finals}$ and mark it as the representative for this specific branch.
-
-2. **Traversed Segments (All Initial Extended Cells):**
-   When the search reaches a new Initial Extended Cell (corresponding to a new Lattice State), it implies that a specific primitive has been fully traversed.
-   * Since the connection between two Lattice States (parent Initial $\to$ current Initial) is defined by exactly one primitive, we identify and retain that specific primitive.
-
-**Result:** When rendering the final frame, we draw *only* the primitives identified in these two steps. All other primitives in the initial bundles are discarded, creating the sparse "effective branching" tree.
-
-</details>
-
-
-
-## 📄 Citation
-
-If you use this code or ideas in your research, please cite our AAAI paper:
-
-**APA:**
-
-Agranovskiy, M., & Yakovlev, K. (2026). MeshA*: Efficient Path Planning with Motion Primitives. Proceedings of the AAAI Conference on Artificial Intelligence, 40(43), 36785-36792. https://doi.org/10.1609/aaai.v40i43.41004
-
-**BibTeX:**
 ```bibtex
 @article{Agranovskiy_Yakovlev_2026,
   title={MeshA*: Efficient Path Planning with Motion Primitives},
@@ -225,3 +129,7 @@ Agranovskiy, M., & Yakovlev, K. (2026). MeshA*: Efficient Path Planning with Mot
   pages={36785-36792}
 }
 ```
+
+## License
+
+MIT, as upstream (`LICENSE.txt`). The upstream copyright notice is kept unchanged.

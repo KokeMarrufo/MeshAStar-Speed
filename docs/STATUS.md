@@ -1,9 +1,9 @@
 # STATUS
 
-Current phase: Phase 5 (Experiments), not started; waiting for the user
-Current owner: Student (Phase 5; review_5 required changes 1 to 4 must be done before any Phase 5 run, see review_5.md)
+Current phase: Phase 9 (Final defense) is the only phase left. Phases 7 and 8 written 2026-12-01: docs/REPORT.md and docs/REPORT.pdf (report), docs/HOW_TO_RUN.md and README.md (how-to-run guide and project README). Phase 5, 6, 7 and 8 gates wait for the Tester sign-off and the Professor review
+Current owner: Tester (Phase 5 to 8 gate checks), then Professor; then the user (Phase 9 oral defense)
 Open high-severity bugs: none
-Latest Professor score: 78/100 projected (review_5.md, Phase 4 ACCEPTED)
+Latest Professor score: 80/100 projected (review_5b.md, Phase 5 protocol approved once blockers fixed and Tester confirms: both done 2026-11-08)
 
 ## Phase checklist
 - [x] Phase 0: Setup (gate passed 2026-11-06, review round 1) (clone, build, original example, small benchmark slice, results/baseline_2d.csv, results/env.txt)
@@ -11,10 +11,10 @@ Latest Professor score: 78/100 projected (review_5.md, Phase 4 ACCEPTED)
 - [x] Phase 2: Primitives (speed-aware control sets and mesh info, K = 1 to 4) (gate passed 2026-11-06)
 - [x] Phase 3: Python prototype (4D LBA* and MeshA*) (gate passed 2026-11-06: Tester SIGN-OFF, Professor ACCEPTED, review round 1)
 - [x] Phase 4: C++ port (gate passed 2026-11-07: Tester SIGN-OFF, Professor ACCEPTED, review round 1)
-- [ ] Phase 5: Experiments
-- [ ] Phase 6: Improvement iterations (3 to 6)
-- [ ] Phase 7: Report (docs/REPORT.md, docs/REPORT.pdf)
-- [ ] Phase 8: How-to-run guide (docs/HOW_TO_RUN.md)
+- [ ] Phase 5: Experiments (runs and analysis done 2026-12-01; gate waits for Tester sign-off and Professor review)
+- [ ] Phase 6: Improvement iterations (3 to 6) (3 iterations done 2026-12-01: --opt finals, corridor, paged, all kept as opt-in; gate waits for Tester sign-off and Professor review)
+- [x] Phase 7: Report (docs/REPORT.md, docs/REPORT.pdf) (written 2026-12-01; gate waits for Tester sign-off and Professor review)
+- [x] Phase 8: How-to-run guide (docs/HOW_TO_RUN.md) and project README.md (written 2026-12-01; gate waits for Tester sign-off and Professor review)
 - [ ] Phase 9: Final defense
 
 ## Gate log
@@ -31,6 +31,10 @@ Latest Professor score: 78/100 projected (review_5.md, Phase 4 ACCEPTED)
 - Phase 4, Tester: SIGN-OFF (2026-11-07), with B-011 to be fixed before Phase 5 runs start. Fresh clean build: exit 0, no warnings (results/tester_phase4_build.log); against upstream commit 12574ff only src/KC_testing.cpp and the Makefile changed, plus the new include/KC_speed4d.hpp and src/KC_speed4d.cpp; KC_search_params, KC_searching, KC_astar and the other 2D files untouched; KC_testing.cpp only adds code (the weight parse moved after the option loop). Own runner (tests/tester_phase4_2d.py, results/tester_phase4_2d_summary.txt): 2D mode equals the Phase 0 raw files in every non-time line on all 82 pairs (80 baseline pairs + README w = 1 and w = 8); --speeds 1 equals 2D (Solved, expansions, checked cells, cost, length, AOL, primitive sequence) on 82 of 82 pairs with the base files and 82 of 82 with the speed_K1 files, LBA*-strong same cost and checked cells <= LBA*. Proof contract (DESIGN 13 item 8): all 7 rows checked on src/KC_speed4d.cpp and on Py_Mesh4D.py, search4d_core.py, Py_LBA4D.py; every file:line is right and the code does what the row says. Review_4 change 4 (Tester part, tests/run_phase4_oracle.py, results/tester_phase4_oracle_summary.txt): own Dijkstra on all 120 short paper instances per K = 1..4 (480 runs, 0 timeouts, up to 173541 closed states); C++ LazyLBA*, LBA*, LBA*-strong and MeshA* at w = 1, h-scale 0.99: same solved flag and cost within 1e-5 on 1920 of 1920 planner rows (largest relative difference 2.88e-07); on 32 instances per K at (w, x) = (2, 0.99), (1, 1.0), (2, 1.0) the 4.1 bound holds on 1536 of 1536 rows (h-scale 1.0, w = 1: worst ratio 1.000000); all 3456 C++ paths valid with my checker, float32 sum equal to the reported cost. T19 against the C++ loader: 37 of 37 broken inputs (my 5 cases and their 17 variants in 4D, K = 1 and 2D, plus 20 new ones: truncated files, wrong K header, duplicate primitive ID, bad speed values, bad mesh rows, empty or missing files) exit 2 with no output files (results/tester_phase4_t19_cli.txt). CLI: w < 1, nan, inf refused in 4D (exit 2), 2D keeps the upstream weight rule, goal speed 0 equals the minimum over fixed goal speeds, timeout reported cleanly, 4D-only flags refused in 2D, Labyrinth (largest map) at K = 4 bitset = H x W x L / 8, non-square crops equal my Dijkstra. Suite: Ran 128 tests in 151.1 s, OK (new tests/test_phase4_cpp.py with T7b C++ vs Python counters on a small subset; test_upstream_files_unchanged now allows only the intended changes; SLOW_TESTS=1 adds the larger T7b subset and the K = 4 non-square cases, 25 tests in 74 s). Em dash grep clean. New: B-011 Medium (4D mode ignores unknown or mistyped options, for example --timelimit, so a run can lose its time limit), B-012 Low (--weight 1e40 overflows to inf, JSON line not valid). Open: B-008 Low.
 - Phase 4, Tester recheck (2026-11-07): condition met, SIGN-OFF stands. B-011 and B-012 fixed and closed, checked with my own commands on a fresh clean build (no warnings; upstream diff still only KC_testing.cpp and the Makefile plus the two new files). 4D mode refuses unknown options, leftover arguments, missing values and non-finite floats (exit 2, no files); 2D mode still warns and runs as upstream. My T1/T2 runner rerun on the fixed binary: 82 of 82 pairs pass for 2D, --speeds 1 base files and --speeds 1 speed_K1 files (results/tester_phase4_2d_summary.txt). New regression tests in tests/test_phase4_cpp.py; suite: Ran 131 tests in 153.4 s, OK. Open: B-008 Low.
 - Phase 4, Professor: ACCEPTED (review_5.md, review round 1, projected 78/100). Gate passed 2026-11-07. Required changes 1 to 4 (timing calibration, K = 1 anchor, heuristic_time_s fix, pilot with realistic limits) before Phase 5 runs start; change 5 at the Phase 5 gate.
+- Phase 5 prep, Tester: SIGN-OFF (2026-11-08), including the review_5b follow-up. Fresh clean build, no warnings; against 12574ff still only the Makefile, KC_testing.cpp (since Phase 4 only --mem-limit-mb) and the two new 4D files; 2D search files untouched. My T1/T2 runner on the new binary: 82 of 82 pairs for 2D, --speeds 1 base and speed_K1 files; my oracle rerun against my Dijkstra: 1920 of 1920 rows (largest relative difference 2.88e-07), 1536 of 1536 bound rows, 3456 paths valid. Contract table: all C++ line refs right (row 6 table rows 1 line off). New features: status error (S4D_TEST_MAX_COPIES, exit 3, stats line, strict JSON), memout (stops at the first check, deterministic, large limit changes no counter), new fields present and plausible (user + sys = CPU time), --profile-heuristic leaves every counter equal; no-profile path not slowed (new / Phase 4 binary 0.994 to 1.012, alternating, 5 repeats). Recomputed from the raw CSVs with my own script (results/tester_phase5prep_recompute.txt): B / A 1.4275 to 1.4525, MeshA* / LBA* shift 0.9431 (CI 0.8825 to 1.0523), q = 0.8236 with counters 738 of 738 (also equal to the Phase 0 files), 6 cells above 10% at 60 s and 0 at 180 s, peak RSS 1753.7 MiB, 27.40 h; review_5b budget: C 28.40 h, A 33.80 h, B 27.92 h and the 44 of 292 third-repeat rate recompute exactly. All three review_5b blockers are answered in DESIGN 7.7, 7.8 P6 and 7.9; load_guarded_run unit-tested. P1 to P5 were written before the calibration and are unchanged; P6 is post-hoc (written after about 5 of 6 calibration blocks, B-013). Caveat: long lattice runs have a calibration factor of about 1.36, so the 1-worker estimates of the hardest cells are about 7% low (largest about 159 s, still below 180 s). New: B-013 Low (P6 wording, stale STATUS line), B-014 Low (error rows write zeros for unmeasured times and RSS; --mem-limit-mb is a soft stop). Suite: Ran 142 tests in 156.7 s, OK (new tests/test_phase5prep.py, 11 tests). Em dash grep clean. Open: B-008 Low, B-013 Low, B-014 Low (none block).
+- Phase 5 runner, Tester: VETO (2026-11-09) for the night pass; the day pass may start. Checked in a scratch directory (no Phase 5 run, nothing written to results/; results/tester_phase5_runner_check.txt). Dry-run counts equal DESIGN 7.9 (D1 3072, D2 1536, D3 960, D4 960, D5 240, N1 9216, N2 256); samples are prefixes of the seed 8700 draw, D1 + N1 = the counter sample, disjoint. Day pass: 2 workers, nice 10, SIGKILL then resume gives 146 of 146 rows with no duplicate; STOP and --max-hours stop at a task boundary; day timeouts are rerun alone at night (87 of 87, once). Night pass: interleaved repeats, the option C third-repeat rule holds, profiled rows complete, load guard logic right. Budget recomputed by my own code: day 5.75 h (2.05 + 1.48 + 1.09 + 0.72 + 0.41), night 8.69 h (N1 7.78 = 3.62 x (2 + 44/292), N2 0.41, reserve 0.50), total 14.44 h. Reason for the veto: B-015 High, the 1.5 load-average threshold is not reachable with back-to-back runs on this Mac (logged 1-minute loads at part starts after 1-worker runs: 1.37 to 1.99), so a large share of the about 10,600 N1 runs would be repeated and sleep 30 s each, far outside the 14 h budget, and the guard would flag rows instead of protecting them. Also B-016 Medium (third repeat lost on resume after a stop between repeats 2 and 3; test written as an expected failure) and B-017 Low (no output-dir option, `kill` leaves an orphan run, N0 cap wording). Lift: calibrate the guard at night (or exclude the runner's own load), fix B-016, then I recheck (about 15 min). Runbook commands work at smoke level. Suite: Ran 150 tests in 254.5 s with TEST_WORKERS=2 under nice (laptop in use; about 160 s with the default 4 workers), OK (expected failures=1). Em dash grep clean.
+- Phase 5 runner recheck, Tester: SIGN-OFF (2026-11-09); the veto is lifted for day and night passes. No day pass was running; my runs used 1 worker, nice 10 and --out-dir in a scratch folder (nothing in results/phase5_*). B-015 closed: the new guard leaves out the runner and its mesh_astar children (a 3.1 s LBA* child gave 0.32 other cores with the user working, a foreign busy loop gave 1.42), unit tests cover rerun, flag, waits, budget and other_cores. B-016 closed: the third repeat is run on resume (test passes without expectedFailure). B-017 closed: --out-dir works from the command line (72 rows, resume counts right); SIGTERM stops the runner and its child with no row for the stopped run. Day pass code path, FIELDS and KEY unchanged. Budget recomputed: guard 10166 runs x 0.016 s + 2 x 540 s = 0.35 h, night 9.03 h, total 14.78 h (equal). Suite: Ran 153 tests in 378.0 s with TEST_WORKERS=1 under nice, OK (about 160 s with the default workers). Em dash grep clean. Notes, not blocking: DESIGN 7.9 'Machine use' still says 'load-average guard (start above 1.5)', fix the wording; the 1.0-core threshold rests on a linear-scaling assumption, so check the logged runner_other_cores after the first night. Open: B-008, B-013, B-014 (all Low).
+- Phase 5 prep, Professor: review_5b.md (2026-11-08): review_5 changes 1 to 4 met; 3 document blockers fixed by the Student and confirmed by the Tester, so no further round is needed. Phase 5 runs start only after the user approves the budget (option C 28.40 h, 30 h cap, results/phase5prep_budget_summary.txt).
 
 ## Phase evidence
 (Student pastes real command output here, per phase.)
@@ -598,9 +602,15 @@ What this shows:
   runs in flight were rerun), and the Mac slept during the run, so its budget clock passed 14400 s and 3 tasks were left;
   a resume finished them. The 8 first-pass timeouts were all LBA* or LBA*-strong on Labyrinth at K = 4, during the
   time when 5 C++ workers and 2 Python workers shared the 5 performance and 6 efficiency cores; the same 8 runs took
-  134.6 s to 211.2 s of CPU in the retry with 4 workers. So a CPU-time limit depends on which core a run lands on when
-  more runs than performance cores are active. For Phase 5: at most 4 parallel workers (DESIGN 7.4 already says so),
-  and the timeout rate must be read with this in mind.
+  134.6 s to 211.2 s of CPU in the retry with 4 workers. (Rewritten in the Phase 5 prep, review_5: the cause is a
+  hypothesis, not a fact.) Hypothesis (a): some runs sat on efficiency cores while more runs than performance cores
+  were active. Hypothesis (b): memory pressure. Tests (Phase 5 prep, results/phase5prep_load_test_summary.txt): on
+  efficiency cores (`taskpolicy -c background`) the same LBA* run used 5.3 times more CPU time, MeshA* 6.6 times, so
+  (a) has the right size; the longest of the 8 runs alone needs 160.7 s CPU and 1435 MiB peak RSS with 0 major page
+  faults, so 5 C++ runs fit easily in 36 GB and (b) is unlikely from the C++ runs (the Python workers' memory was
+  not measured). The calibration also shows that even 4 workers on an idle machine make every planner about 1.45
+  times slower in CPU time. Neither cause can be proven for the Phase 4 run itself. Consequence: Phase 5 times and
+  timeout rates come from a 1-worker timing pass (DESIGN 7.8, 7.9).
 Timing in this section is only for the limits; no RQ2 timing claim is made from these parallel runs.
 
 Open for the Tester at this gate: re-check the 7 contract rows (DESIGN 13 item 8) on the C++ code; T19 against the C++
@@ -639,3 +649,295 @@ OK
 ```
 The 2D re-check covers all 82 pairs (not only a few rows); its times are not used (it ran next to the test suite).
 The proof-contract line numbers in DESIGN 13 item 8 are unchanged (the edits in src/KC_speed4d.cpp are below them).
+
+### Phase 5 prep: review_5 changes 1 to 4 (Student, 2026-11-07 to 2026-11-08)
+No Phase 5 experiment was run. Rules written before the runs: DESIGN 7.8 (P1 to P5, and P6 added after calibration
+repeats 1 and 2, before the pilot). Results and the recommended protocol: DESIGN 7.9. Script: scripts/phase5prep.py
+(parts calib, anchor, load, hcheck, pilot, summary; per-run CPU limit, wall-clock kill, --budget, one CSV row per
+run, resume). Timing parts ran under `caffeinate -i` on AC power with nothing else of mine running.
+
+#### C++ changes (src/KC_speed4d.cpp, include/KC_speed4d.hpp, src/KC_testing.cpp; 4D mode only)
+- Every stats line: user_time_s, sys_time_s, peak_rss_bytes, invol_ctx_switches, vol_ctx_switches, minor_faults,
+  major_faults (getrusage over the search), setup_time_s, load_time_s, mem_estimate_end_bytes, mem_limit_mb, error.
+- --mem-limit-mb M: status "memout" when the deterministic search-memory estimate passes M MiB.
+- --profile-heuristic: also prune_finals_time_s and jump_finals_time_s, timer pair counts, timer_empty_pair_ns,
+  timer_pair_cost_ns, *_corr_s and wall_time_corr_s; one clock (steady_clock).
+- Any planner exception that is not a reader error (the LBA*-strong copy limit, bad_alloc) gives status "error", a
+  stats line and exit code 3 (was: abort with no stats line). Test hook S4D_TEST_MAX_COPIES (read once):
+```
+$ S4D_TEST_MAX_COPIES=1 ./mesh_astar --mode single --speeds 4 --map maps/AR0304SR.map --start "402 292 0 1" --goal "93 333 15 0" --planner all --h-scale 0.99 --time-limit 60 --mem-limit-mb 50 --stats-out b.jsonl --out-prefix -
+Running LazyLBA*... Done. Status: memout, Solved: 0, Time: 0.404869s
+Running LBA*... Done. Status: memout, Solved: 0, Time: 0.420556s
+Running LBA*-strong...error in LBA*-strong: LBA*-strong: more than 1 copies of one geometry
+ Done. Status: error, Solved: 0, Time: 0s
+Running MeshA*... Done. Status: memout, Solved: 0, Time: 0.000362s
+rc=3          (4 stats lines written: memout, memout, error, memout)
+```
+- The proof-contract line numbers in DESIGN 13 item 8 are updated (code unchanged, only moved; the prune and jump
+  Finals loops are now the functions prune_scan and jump_scan).
+
+#### 2D mode, K = 1 equivalence, tests (results/phase5prep_regression_run.log)
+```
+$ make clean && make mesh_astar OPT1="-O3 -flto -Wno-unused-function"     exit 0, no warnings
+$ /usr/bin/python3 scripts/phase4_2d_regression.py --repeats 1 --out results/phase5prep_2d_regression.csv ...
+result files identical to Phase 0 (all lines except the time lines): 246 of 246 planner rows
+$ /usr/bin/python3 scripts/phase4_k1_equivalence.py --workers 4 --time-limit 120 --budget 3600 --out results/phase5prep_k1_equivalence.csv ...
+  variant a lazylba / lba / mesh   82 of 82 rows each: all lines equal to 2D   (variant b the same)
+  variant a lba_strong  82 of  82 rows: equal to 2D LBA* (checked cells <=)
+$ /usr/bin/python3 -m unittest discover -s tests
+Ran 131 tests in 176.891s
+OK                                   (includes T7b, C++ against Python counters, tests/test_phase4_cpp.py)
+```
+
+#### Change 1: timing calibration (results/phase5_timing_calibration_summary.txt, _calibration.csv)
+```
+$ caffeinate -i /usr/bin/python3 scripts/phase5prep.py --part calib --budget 5400      (then resumed once, budget stop)
+planner runs (instance, K, planner): 320; rows: 1920 (expected 1920)
+  LazyLBA*    n = 69  B / A median 1.4275 ...; wall / CPU median A 1.0000, B 1.0001
+  LBA*        n = 70  B / A median 1.4515 ...
+  LBA*-strong n = 71  B / A median 1.4490 ...
+  MeshA*      n = 75  B / A median 1.4525 ...
+  MeshA* / LBA*        n = 69  median r_B / r_A 0.9431 (IQR 0.8321 to 1.1781), bootstrap 95% CI 0.8825 to 1.0523
+      K = 1: n = 37  median 0.8675
+      K = 4: n = 32  median 1.1555
+  MeshA* / LBA*-strong n = 70  median r_B / r_A 0.9359
+  MeshA* / LBA*, LBA*-strong 0.9359 -> rule FIRES: timing pass with 1 worker
+```
+A = 1 worker, B = 4 workers, 3 repeats each in the order A B A B A B, planners back to back. With 4 workers every
+planner needs about 1.45 times more CPU time, and the MeshA* / LBA* ratio moves in opposite directions at K = 1 and
+K = 4, so parallel timing would bend the RQ2 trend. wall / CPU stays 1.00, so the wall / CPU flag cannot detect this
+load; only the worker count protects against it. Run notes: the first start was stopped and its 28 rows deleted
+because an OS storage scan (TrashStorageExtension, StorageManagementService, Spotlight) was using about 6 cores; the
+run started again when the 1-minute load average was below 2.5. Chrome briefly used one core during repeat 1.
+
+#### The 8 Phase 4 timeouts: hypothesis tests (results/phase5prep_load_test_summary.txt)
+```
+$ caffeinate -i /usr/bin/python3 scripts/phase5prep.py --part load
+ar_lba_k4   AR0304SR lba   alone           CPU    3.857 s  wall/CPU 1.000  expansions per CPU s   139627  peak RSS 470.0 MiB
+ar_lba_k4   AR0304SR lba   background_qos  CPU   20.537 s  wall/CPU 1.985  expansions per CPU s    26225
+ar_mesh_k4  AR0304SR mesh  alone           CPU    0.982 s                  expansions per CPU s  3253502  peak RSS 213.0 MiB
+ar_mesh_k4  AR0304SR mesh  background_qos  CPU    6.509 s  wall/CPU 1.005  expansions per CPU s   490720
+long_retry  Labyrinth lba  alone           CPU  160.681 s  wall 2871.205 s expansions 11569909  peak RSS 1435.2 MiB  major faults 0
+```
+On efficiency cores (`taskpolicy -c background`) the same runs need 5.3 (LBA*) and 6.6 (MeshA*) times more CPU time,
+so the efficiency-core hypothesis has the right size. The longest of the 8 runs alone needs 1435 MiB and has no major
+faults, so 5 C++ runs fit easily in 36 GB (memory pressure unlikely from C++; Python memory not measured). The
+long run's wall time is not valid: the Mac went to sleep at 22:36:49 (pmset log, "Maintenance Sleep", not blocked by
+`caffeinate -i`); its CPU time is still valid. Later runs used `caffeinate -s -i` (no system sleep on AC). The STATUS
+Phase 4 text now states the cause as a hypothesis.
+
+#### Change 2: K = 1 anchor (results/phase5prep_k1_anchor_summary.txt, results/phase5prep_k1_profile_summary.txt)
+```
+$ caffeinate -i /usr/bin/python3 scripts/phase5prep.py --part anchor
+pairs with all 3 + 3 runs: 82; new rows with the same expansions and checked cells as ref: 738 of 738
+  LazyLBA*  n = 46  new / ref median 0.8199, bootstrap 95% CI 0.7976 to 0.8345; ref noise median 0.0135
+  LBA*      n = 44  new / ref median 0.8493, bootstrap 95% CI 0.8426 to 0.8597; ref noise median 0.0229
+  MeshA*    n = 41  new / ref median 0.7017, bootstrap 95% CI 0.6978 to 0.7057; ref noise median 0.0214
+q = (MeshA* / LBA* in new) / (same in ref): n = 41, median 0.8236, bootstrap 95% CI 0.8129 to 0.8344 -> anchors DIFFER (rule P3)
+```
+Under equal load the 4D code is faster than upstream for all planners, and the 4D K = 1 MeshA* / LBA* ratio is 0.82
+of the upstream one (review_5's "4D LBA* 1.3 times slower" came from files timed under different load). Profile
+(`sample`, readme w = 1 and AR0304SR 3438 w = 1): the heap pop is the largest cost in both codes (4D LBA*: 5166 of
+6011 samples on readme w = 1); upstream also has out-of-line was_expanded, index_in_closed, ControlSet::cost and
+heuristic calls on the fixed 324 MB bitset. The difference is not removed (it would mean slowing the 4D code or
+editing upstream); DESIGN 7.7 now says RQ2 compares K inside the 4D code and the report shows the anchor.
+
+#### Change 3: heuristic and Finals timers (results/phase5prep_heuristic_timer_summary.txt)
+```
+$ S4D_PROF_BIN=<scratch build with -DS4D_PROFILE_NOINLINE -g> caffeinate -i /usr/bin/python3 scripts/phase5prep.py --part hcheck --cases ...
+case Moscow_0_512_t4262: normal plain median 12.1964 s; profiled 13.5073 s; empty pair 13.27 ns, pair cost 32.36 ns
+      heuristic()  pairs 25856134  raw 1.5251 s  corrected 1.1819 s;  all three corrected share 0.1585
+  noinline, sampled: 9626 samples; heuristic 0.1487, prune_scan 0.0488, jump_scan 0.0780, all three 0.2755; pop_best 0.6473
+case ar_review5: normal plain median 0.8438 s; all three corrected share 0.3559; sampled all three 0.4427; pop_best 0.4122
+case ht_0_hightown_t3556: normal plain median 2.6554 s; all three corrected share 0.3305; sampled all three 0.4145; pop_best 0.4883
+```
+The corrected timer share is 0.07 to 0.12 below the sampler share, so it is a rough, low estimate. The heap, not
+the Finals scan, is the largest MeshA* cost at K = 4 on these 3 instances. Counters stay the main RQ2 evidence.
+
+#### Change 4: pilot (results/phase5prep_pilot_summary.txt, results/phase5prep_pilot_breakdown.txt)
+```
+$ caffeinate -s -i /usr/bin/python3 scripts/phase5prep.py --part pilot --workers 4 --limit 260 --mem-mb 6144 --budget 5400
+batch: finished 480, left 0, 2651 s
+planner runs: 1920 (expected 1920); statuses: solved 1920
+Labyrinth       4  1.0 LazyLBA*     10    0.50   0.00     44.153   151.607   1391.7 MiB      (to@60, to@180, median, max est s)
+Labyrinth       4  1.0 LBA*         10    0.30   0.00     34.841   117.798   1309.4 MiB
+Labyrinth       4  1.0 MeshA*       10    0.00   0.00      9.620    34.945   1136.3 MiB
+cells with more than 10% timeouts: at 60 s 6, at 180 s 0 (of 192 cells)     (all 6: Labyrinth, K = 3 and 4, w = 1, lattice planners)
+largest peak RSS of any pilot run: 1753.7 MiB; 4 workers x this = 6.85 GiB (budget 24 GiB)
+  limit 180 s: counter pass N = 100 per map: 6.4 h  (fits 8 h)      (N = 200: 12.8 h)
+  limit 180 s: timing pass n = 13 per stratum ( 52 per map): 27.7 h  (n = 50: 106.6 h)
+  timing pass, n = 13 per stratum, 3 repeat(s): without LazyLBA* 17.6 h;  2 repeat(s): without LazyLBA* 11.8 h
+```
+The pilot ran with 4 workers (rule P6) and every time is divided by the calibration factor of its planner, so the
+1-worker timeout rates and the projection are estimates. Recommendation (DESIGN 7.9, needs approval): limit 180 s;
+counter pass N = 100 per map at 4 workers (about 6.4 h); timing pass 1 worker on 13 per stratum (52 per map),
+3 repeats for LBA*, LBA*-strong and MeshA* and 1 for LazyLBA* (about 21 h), so about 27.4 h, with the budget raised
+to 30 h (option A), or 2 repeats inside 24 h (option B, about 21.6 h).
+
+Wall time of the runs: about 3 h 50 min (results/phase5prep_regression_run.log starts 20:31:52, results/phase5prep_pilot_run.log
+ends 00:22:05), most of it the calibration (20:43:48 to about 22:35) and the pilot (2651 s).
+
+Open (updated 2026-12-01): the budget decision was made (14 h, 2026-11-09) and B-011 and B-012 were closed by the Tester on
+2026-11-07, so they are no longer open (B-013). The Tester may want new tests for status error / memout, --mem-limit-mb
+and the new stats fields; review_5 change 5 is for the Phase 5 gate.
+
+#### Phase 5 prep follow-up: review_5b blockers (Student, 2026-11-08; documents and scripts only, no new search run)
+- Blocker 1: DESIGN 7.7 "RQ2 endpoint": the RQ2 decision is the Page test on time from the 1-worker timing pass
+  (LBA* and LBA*-strong, Holm over 24, plus a permutation p-value, 100000 draws, seed 8701); the counter tests are
+  mechanism evidence, reported in full; how a time / checked-cells disagreement is read is written down; DESIGN says
+  the Professor had seen the pilot. (The earlier line in this STATUS, "Counters stay the main RQ2 evidence", is
+  about the narrower Finals question only.)
+- Blocker 2: full budget of every planned run (results/phase5prep_budget_summary.txt):
+```
+$ /usr/bin/python3 scripts/phase5prep_budget.py
+third-repeat rate (1 worker, runs >= 20 ms, repeats 1 and 2 differ by > 5% of their mean): 44 of 292 = 0.1507
+  1 main grid, counter pass (N = 100 per map, 4 workers, cap 360 s)    6.41 h
+  2 RQ1 h-scale 0.99, w = 1, 3 planners (counter pass)                 2.71 h
+  3a sweeps A and B, 4 sets, w = 1, 2 (counter pass)                   1.47 h
+  3b Control C, w = 1, 2 (counter pass)                                0.37 h
+  4 extra correctness set, 20 per map, K = 2..4 (counter pass)         0.82 h
+  option A: timing 3 repeats (LazyLBA* 1), profiled sample 5 per stratum: ... = 33.80 h
+  option B: timing 2 repeats (LazyLBA* 1), profiled sample 5 per stratum: ... = 27.92 h
+  option C: timing 2 repeats + adaptive third (rate 0.1507), LazyLBA* 1, profiled sample 3 per stratum: timing 16.00 h + profiled 0.61 h + other parts 11.78 h = 28.40 h
+```
+  The RQ1, sweep and correctness runs use pilot times as proxies (stated in the script); load-average reruns are not
+  in the number. Order of cuts above 30 h is in DESIGN 7.9.
+- Blocker 3: counter-pass cap 2 L = 360 s, and a counter-pass timeout is run again alone with limit L; the wrong
+  1.5 L sentence in rule P6 is corrected (it holds only at the median factor; calibration maximum 1.84). Timing runs
+  that start at a 1-minute load average above 1.5 are run again; the load average is recorded in every timing row
+  (scripts/phase5prep.py load_guarded_run, for the Phase 5 runner).
+- Quick fixes: results/phase5prep_k1_profile_summary.txt now sums both call-graph root lines of the main thread
+  (readme_w1_ref: 21099 samples, not 203) and says the ref-profile explanation is a hypothesis; the timer share is
+  called a lower bound with the sampler share next to it (DESIGN 7.9); oral answer Q5 rewritten.
+
+#### Phase 5 protocol for the user's 14 h budget (Student, 2026-11-09; no Phase 5 run started)
+The user chose about 14 h of machine time (hard cap 15 h). DESIGN 7.9 now has the 14 h protocol (option C stays as
+the full protocol for reference). New runner scripts/phase5_run.py (day counter pass, night timing chunks, --max-hours,
+STOP file, resume, load-average guard) and docs/PHASE5_RUNBOOK.md for the user.
+```
+$ /usr/bin/python3 scripts/phase5prep_budget.py        (results/phase5prep_budget_summary.txt, old option numbers kept)
+  day (user at work, laptop in use): D1 2.05 h, D2 1.48 h, D3 1.09 h, D4 0.72 h, D5 0.41 h, sum 5.75 h
+  night (unattended, idle machine): N1 timing 7.78 h, N2 profiled 0.41 h, N3 reserve 0.50 h, sum 8.69 h
+  total: 14.44 h (day 5.75 h + night 8.69 h); target about 14 h, hard cap 15 h
+$ /usr/bin/python3 scripts/phase5_run.py --pass day --dry-run      (counts only, no file written)
+  progress D1: 0 of 3072, D2: 0 of 1536, D3: 0 of 960, D4: 0 of 960, D5: 0 of 240, N1: 0 of 9216, N2: 0 of 256 planner runs
+```
+nice check (results/phase5prep_nice_test.txt): counters and cost identical with `nice -n 19` in 12 of 12 runs, CPU
+time in the normal range, so no move to the efficiency cores. A runner smoke test (one sweep job, one Control C job,
+one correctness job, MeshA*, nothing saved) ran with status solved.
+
+#### Runner fixes for B-015 to B-017 (Student, 2026-11-09; no Phase 5 run started, day pass unchanged)
+Night-pass guard replaced (B-015): rerun a timing run if other processes used more than 1.0 core over the last >= 1 s
+(ps snapshots, runner and children left out), up to 3 starts, 540 s guard budget per night session, flagged otherwise.
+Third repeat on resume and an incomplete-job report (B-016); --out-dir, SIGTERM stops the child, N0 cap wording, no
+pooling of prep rows (B-017). Details: DESIGN 7.9, FEEDBACK_LOG.
+```
+$ nice -n 10 /usr/bin/python3 -m unittest tests.test_phase5_runner
+Ran 8 tests in 20.608s
+FAILED (failures=1, unexpected successes=1)   (test_load_guard checks the replaced 1.5 rule; test_b016 now passes)
+$ /usr/bin/python3 scripts/phase5prep_budget.py
+    N4 quiet-machine guard: ps snapshots (10166 runs x 0.016 s) + rerun/wait cap 2 x 540 s  0.35 h
+  total: 14.78 h (day 5.75 h + night 9.03 h); target about 14 h, hard cap 15 h
+```
+Both test results need the Tester (rewrite test_load_guard for the new rule, remove the B-016 expectedFailure line).
+
+### Phase 5: runs and analysis (Student, 2026-11-30 to 2026-12-01)
+14 h protocol of DESIGN 7.9, run with scripts/phase5_run.py as in docs/PHASE5_RUNBOOK.md. Day pass (D1 to D5, 2 workers,
+nice 10) ended 2026-11-30 22:07; night pass 1 stopped at its 6.5 h cap at 2026-12-01 06:21; night pass 2 finished N1 and
+N2 at 08:55 (all times local). Analysis: one script that reads only the three Phase 5 files (no pooling with any
+phase5prep file); day-pass times are never used.
+```
+$ .venv/bin/python scripts/phase5_analyze.py
+wrote results/phase5_summary.json, results/phase5_summary.md and 6 figures in images/phase5/
+```
+(results/phase5_summary.md has every table; the numbers below are copied from it.)
+- Data: phase5_counter.csv 6768 rows (6716 solved, 52 no_path), phase5_timing.csv 9404 rows (all solved),
+  phase5_profiled.csv 256 rows (all solved); 0 timeout, 0 error, 0 memout, 0 killed in all three; 0 N0 reruns. The
+  no_path rows are real and agree across all planners (Sweep A omega x 0.75: 9 instances; correctness set: 4 cases).
+  B-014: no error rows, so excluding them changes nothing (the script applies the rule anyway). N1: 4608 planner runs,
+  188 third repeats, exactly the ones the 5% rule asks for; counters and costs identical across repeats in every run.
+  load_flag = 1: 488 of 9404 N1 rows (5.2%; 329 planner runs have at least one flagged repeat, 143 have all repeats
+  flagged), 11 of 256 N2 rows.
+- RQ1: h-scale 0.99, w = 1: 0 of 320 (instance, K) pairs differ across LBA*, LBA*-strong and MeshA*, on 20 instances
+  per map (largest relative difference 1.87e-15); correctness set 0 of 60 differ. h-scale 1.0, w = 1: largest
+  cost / C* = 1.000158 (Moscow_0_512 test 4507, K = 2), inside the proved bound 1.00672.
+- RQ2 (night pass N1, Page test on time, Holm over 24): H1 supported in 23 of 24 cells. Not supported:
+  LBA*-strong, Moscow_0_512, w = 2: Page rejects after Holm (p 0.025) but the K = 4 median speedup (0.79) is not larger
+  than at K = 1 (0.96), so "not shown at n = 32". w = 1 speedup K = 1 to K = 4 against LBA*: AR0304SR 1.43 to 3.74,
+  ht_0_hightown 1.20 to 2.96, Moscow_0_512 1.48 to 3.38, Labyrinth 1.72 to 4.50; against LBA*-strong 1.39 to 3.45,
+  1.18 to 2.79, 1.44 to 3.18, 1.68 to 4.29 (Page z 7.16 to 9.68). Without flagged repeats: 22 of 24 (LBA*,
+  Moscow_0_512, w = 2 also becomes "not shown at n = 32": K = 1 speedup 1.059 against 0.981 at K = 4). Moscow w = 2
+  and w = 5 runs are mostly short (median times 0.5 to 5.2 ms; 27 to 30 of 32 pairs short per K).
+- b* (counters, w = 1): LBA* 1.1625, 1.1740, 1.1958, 1.1935 for K = 1..4; MeshA* (d = primitives) 1.1545, 1.1587,
+  1.1767, 1.1718. Within instances b*_LBA* grows with K (Page z 17.95) and the gap b*_LBA* / b*_MeshA* grows with K
+  (1.007 to 1.019, Page z 21.70), in the same direction as the time speedup.
+- Mechanism (counter sample, 48 per map): generated_nodes MeshA* / LBA* falls with K (w = 1, Page z 11.50 to 12.00),
+  checked_cells against LBA*-strong is flat or rises (z -6.55 to 1.50 over all w). Read as pre-registered in DESIGN 7.7: the K
+  effect comes from fewer generated nodes (heap work), not from fewer collision checks. Finals entries scanned per
+  MeshA* expansion about double from K = 1 to K = 4 (for example 9.6 to 21.6 on AR0304SR, w = 1).
+- Sweeps (w = 1 only, 24 instances per map, secondary): the generated_nodes ratio falls as b grows in Sweep A (z 6.32,
+  6.16) and Sweep B (z 6.93 on both maps). Control C: the weaker heuristic alone multiplies generated nodes by about 2.2
+  to 2.6 for both planners but leaves the MeshA* / LBA* ratio almost unchanged (0.565 to 0.589 on AR0304SR, 0.700 to
+  0.696 on ht_0_hightown, against 0.272 and 0.348 at K = 4). C* changes in almost every sweep instance (Sweep B: 24 of
+  24 per map), so the "unchanged C*" subset is empty or 1 instance.
+- N2 (timer shares, a lower bound): MeshA* heuristic + prune + jump share 0.269, 0.335, 0.351, 0.344 for K = 1..4
+  (heuristic alone 0.119 to 0.209); LBA* at most 0.010. The rest (heap, successors, collision checks) is 0.65 to 0.73
+  of MeshA* time.
+- RQ3: search_memory_bytes MeshA* / LBA* median at w = 1: 0.583, 0.338, 0.289, 0.273 for K = 1..4 (Labyrinth K = 1:
+  1.259, MeshA* uses more). Peak RSS check: Spearman 0.939 with search memory + bitset + tables; largest peak RSS
+  3134.6 MiB (LBA*, K = 4). The MeshA* closed bitset is 105.8 MiB (512 x 512 maps) and 317.2 MiB (Labyrinth) at K = 4.
+- Not done here: the anchor control with --planner all (review_5b, not a blocker); the Tester may want a recompute of
+  the summary from the CSVs.
+
+### Phase 6: improvement iterations (Student, 2026-12-01)
+
+Full write-up: docs/ITERATIONS.md. Numbers: results/phase6_summary.md and .json (scripts/phase6_analyze.py), raw rows
+results/phase6_interleaved.csv (decision run) and results/phase6_baseline.csv, phase6_r1_*.csv, phase6_r2_*.csv (earlier
+sequential rounds, kept as evidence of machine drift). Figures: images/phase6/phase6_speedup_vs_K.png,
+images/phase6/phase6_memory_counters_vs_K.png.
+
+- Code: new 4D flag `--opt finals,corridor,paged` (src/KC_speed4d.cpp, include/KC_speed4d.hpp, src/KC_testing.cpp). Off by
+  default and compiled as template switches, so the default search, its counters and its stats line are unchanged
+  (interleaved check: median speedup of the new binary without --opt against the Phase 5 binary 0.986 to 1.019, all counters equal).
+- Slice: 8 instances (2 per paper map), K = 1..4, w = 1, h-scale = 0.99, 4 interleaved repeats.
+- Iter 1 finals (Finals grouped by end cell, sorted by cost): KEEP opt-in. K = 2..4 1.051 to 1.055x, K = 1 0.919x; heuristic Finals rows scanned 0.68 to 0.71x; search unchanged.
+- Iter 2 corridor (upstream corridor skipping, skipped cells closed): KEEP opt-in. 1.028 to 1.065x over iter 1; expansions 0.82 to 0.93x.
+- Iter 3 paged (paged CLOSED bitset): KEEP opt-in as the memory option. Time 0.968 to 0.997x of iter 2; median peak RSS 42 to 46% lower; Labyrinth K = 4 closed structure 317.2 MiB to 13.9 and 17.9 MiB.
+- Cumulative (all three vs Phase 5 binary): K = 1 0.937x, K = 2 1.074x, K = 3 1.082x, K = 4 1.116x; MeshA* / LBA*-strong at K = 4 3.13x to 3.46x.
+- RQ1: 0 cost_f64 differences against the baseline MeshA* and against LBA*-strong on all 32 runs of every configuration
+  (corridor gives 20 other paths of equal cost and 2 float32 last-bit differences, explained in ITERATIONS.md).
+- Tests: `/usr/bin/python3 -m unittest discover -s tests`: Ran 161 tests, OK (153 before Phase 6, results/phase6_tests_before.log,
+  plus 8 new in tests/test_phase6_opt.py, a Student draft for the Tester to review; results/phase6_tests_after.log).
+- Binaries: phase6_bins/mesh_astar_baseline (the Phase 5 binary, sha256 58651d00...ead891) and phase6_bins/mesh_astar_phase6
+  (the Phase 6 build, same as ./mesh_astar). Both are only needed to rerun the interleaved benchmark.
+- Not committed (CLAUDE.md rule 6).
+
+### Phases 7 and 8: report, how-to-run guide and README (Student, 2026-12-01)
+
+Documents only: no code, data, script or test changed, and no new search run. Every number in the report is copied from
+results/phase5_summary.md and .json, docs/ITERATIONS.md (results/phase6_summary.md) and docs/DESIGN.md; the report's
+appendix maps each section to its source files.
+
+- docs/REPORT.md: the final report (abstract; introduction and the five contributions, framed against upstream MeshA*;
+  AIMA framing; speed model, Phase 2 counts and the Finals-growth finding (9.2x Finals rows against 3.85x configurations);
+  the Appendix D reduction and Theorem 4 in 4D; the 4.1 bounded-cost theorem and the h-scale 1.0 counterexample
+  (ratio 1.001443); LBA*-strong; setup and protocol; Phase 5 RQ1, RQ2 (23 of 24, 22 of 24 without flagged repeats),
+  b*, mechanism (counters, Sweeps A and B, Control C, N2) and RQ3; Phase 6; threats to validity; limitations; conclusion;
+  references). Wording rules of review_5b.md followed: "not shown at n = 32" (never "no effect"); every time is from the
+  night pass and day-pass times never appear; counters (day pass) and times (night pass) are in separate paragraphs and
+  tables; LazyLBA* is counters only; the 14 h budget is listed as a pre-registered deviation (with P6 and the B-013
+  timeline); reused 2D geometries are a named threat to validity; the load_flag = 1 sensitivity and the 1.0-core
+  assumption are stated; --mem-limit-mb is described as a soft safety stop (B-014) and the 0 error and 0 timeout rows are
+  stated. The Phase 6 times are labelled as their own interleaved benchmark (h-scale 0.99, loaded machine, ratios only).
+- docs/REPORT.pdf: rendered from REPORT.md with pandoc 3.13 (`-f commonmark_x+implicit_figures`, docs/report.css, images
+  embedded) and headless Google Chrome (US Letter). All 11 figures (images/phase2, phase3, phase5, phase6) are embedded.
+- docs/HOW_TO_RUN.md: prerequisites, the Apple clang OPT1 build, 2D and 4D single runs (--speeds, --planner, --h-scale,
+  --opt), the 161-test suite, regenerating control sets, mesh files and Phase 2 figures, the Phase 5 day and night passes
+  and analysis, the Phase 6 interleaved benchmark and analysis, and the PDF build.
+- README.md: replaced by a project-facing README (overview, headline Phase 5 and 6 results, quick start, repository
+  structure, links to the docs, upstream attribution and citation, MIT license). The original upstream README is kept in
+  docs/UPSTREAM_README.md with its 4 em dashes replaced by commas, colons or parentheses and image paths changed to
+  ../images/ (nothing else changed). This fixes B-008; the Tester may close it.
+- Em dash check (CLAUDE.md rule 2): `grep -rn $'\xe2\x80\x94' docs/ README.md CLAUDE.md` prints nothing.
+- Not committed (CLAUDE.md rule 6).
+
