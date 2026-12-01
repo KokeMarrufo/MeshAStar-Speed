@@ -1,0 +1,17 @@
+Phase 4 K = 1 equivalence (DESIGN.md 8 Level B, test T2): C++ --speeds 1 against the Phase 0 2D files
+command: /usr/bin/python3 scripts/phase4_k1_equivalence.py (time limit 120 s CPU per planner, 4 workers)
+data: results/phase4_k1_equivalence.csv; start 'i j theta 1', goal 'i j theta 1' (goal speed 1)
+variant a = data/base_* files, variant b = data/speed_K1_* files (byte-identical to a: True)
+compared text lines: Solved, Expansions, Collision Checks, Path Cost, Path Length, AOL, primitive sequence
+
+(pair, variant) runs done: 164 of 164
+  variant a lazylba     82 of  82 rows: all lines equal to 2D
+  variant a lba         82 of  82 rows: all lines equal to 2D
+  variant a mesh        82 of  82 rows: all lines equal to 2D
+  variant a lba_strong  82 of  82 rows: equal to 2D LBA* (checked cells <=)
+  variant b lazylba     82 of  82 rows: all lines equal to 2D
+  variant b lba         82 of  82 rows: all lines equal to 2D
+  variant b mesh        82 of  82 rows: all lines equal to 2D
+  variant b lba_strong  82 of  82 rows: equal to 2D LBA* (checked cells <=)
+timeouts: 0; max search time / limit = 0.1377
+LBA*-strong checked cells / LBA* checked cells, summed over variant a rows: 0.5754

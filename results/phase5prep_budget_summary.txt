@@ -1,0 +1,72 @@
+Phase 5 prep, full Phase 5 budget (review_5b blocker 2): every planned run
+command: /usr/bin/python3 scripts/phase5prep_budget.py; inputs: results/phase5prep_pilot.csv, results/phase5_timing_calibration.csv; model and proxies: docstring of the script
+limit L = 180 s (timing and profiled runs), counter-pass cap 2 L = 360 s at 4 workers, --mem-limit-mb 6144
+calibration factors (4 / 1 worker): LazyLBA* 1.4275, LBA* 1.4515, LBA*-strong 1.4490, MeshA* 1.4525
+third-repeat rate (1 worker, runs >= 20 ms, repeats 1 and 2 differ by > 5% of their mean): 44 of 292 = 0.1507
+
+Parts that are the same in every option (hours of wall time):
+  1 main grid, counter pass (N = 100 per map, 4 workers, cap 360 s)    6.41 h
+  2 RQ1 h-scale 0.99, w = 1, 3 planners (counter pass)                 2.71 h
+  3a sweeps A and B, 4 sets, w = 1, 2 (counter pass)                   1.47 h
+  3b Control C, w = 1, 2 (counter pass)                                0.37 h
+  4 extra correctness set, 20 per map, K = 2..4 (counter pass)         0.82 h
+  sum                                                                 11.78 h
+
+Timing pass, one repeat, 13 per stratum (52 per map), 1 worker: LazyLBA* 3.36 h, LBA* 2.66 h, LBA*-strong 2.50 h, MeshA* 0.72 h
+Profiled sample, 1 worker: 5 per stratum 1.02 h, 3 per stratum 0.61 h, 2 per stratum 0.41 h
+
+Totals (every planned run):
+  option A: timing 3 repeats (LazyLBA* 1), profiled sample 5 per stratum: timing 21.00 h + profiled 1.02 h + other parts 11.78 h = 33.80 h
+  option B: timing 2 repeats (LazyLBA* 1), profiled sample 5 per stratum: timing 15.12 h + profiled 1.02 h + other parts 11.78 h = 27.92 h
+  option C: timing 2 repeats + adaptive third (rate 0.1507), LazyLBA* 1, profiled sample 3 per stratum: timing 16.00 h + profiled 0.61 h + other parts 11.78 h = 28.40 h
+
+Option C with the pre-registered cuts (total after each cut if it were applied; they are applied in order only while the total is above 30 h, so with these numbers none is needed):
+  cut 1: no sweep timing (already none in the plan)    total 28.40 h
+  cut 2: profiled sample 3 -> 2 per stratum            total 28.19 h
+  cut 3: Control C at w = 1 only                       total 28.13 h
+  N = 100 per map and n = 13 per stratum are never cut.
+Option C without sweeps A, B and Control C (the 'why' part of RQ2 then missing): 26.56 h
+Not included: reruns of timing runs started at a 1-minute load average above 1.5, and the anchor --planner all control (minutes).
+
+14 h protocol (the user's decision, 2026-11-09; DESIGN 7.9). Counter sample 12 per stratum (48 per map), timing sample 8 per stratum (32 per map), nested; day pass with 2 workers under nice, night pass 1 worker:
+  day (user at work, laptop in use):
+    D1 main grid, 4 planners, 4 counter-only instances per stratum                          2.05 h
+    D2 main grid, LazyLBA* on the 8 timing instances per stratum                            1.48 h
+    D3 RQ1 h-scale 0.99, w = 1, 3 planners, 5 per stratum                                   1.09 h
+    D4 sweeps A, B (4 sets) and Control C, AR0304SR + ht, w = 1.0, 6 per stratum            0.72 h
+    D5 extra correctness set, 5 per map, K = 2..4                                           0.41 h
+    sum                                                                                     5.75 h
+  night (unattended, idle machine):
+    N1 timing pass, 8 per stratum (32 per map), 3 planners, 2 repeats + adaptive third      7.78 h
+    N2 profiled sample, 2 per stratum, LBA* and MeshA*                                      0.41 h
+    N3 reserve: day-pass and timing timeouts run again alone (cap 360 s)                    0.50 h
+    N4 quiet-machine guard: ps snapshots (10166 runs x 0.016 s) + rerun/wait cap 2 x 540 s  0.35 h
+    sum                                                                                     9.03 h
+  total: 14.78 h (day 5.75 h + night 9.03 h); target about 14 h, hard cap 15 h
+  (day hours assume the 4-worker calibration slowdown also for 2 niced workers next to the user's own work; if the user loads the machine more, the day pass takes longer in wall time but its results do not change)
+
+RQ2 timing Page test, power estimate from the pilot (exploratory: 4-worker times, 10 blocks per (map, w)); z for 'speedup grows with K'; one-sided Holm over 24 tests needs z >= 2.87 at the first step, 1.645 at the last:
+  vs LBA*        AR0304SR       w = 1: blocks 10  z =  4.49; scaled z at 32 blocks  8.03, at 52 blocks 10.24
+  vs LBA*        AR0304SR       w = 2: blocks 10  z =  1.97; scaled z at 32 blocks  3.53, at 52 blocks  4.50
+  vs LBA*        AR0304SR       w = 5: blocks 10  z =  2.74; scaled z at 32 blocks  4.90, at 52 blocks  6.24
+  vs LBA*        ht_0_hightown  w = 1: blocks 10  z =  4.60; scaled z at 32 blocks  8.23, at 52 blocks 10.49
+  vs LBA*        ht_0_hightown  w = 2: blocks 10  z =  2.74; scaled z at 32 blocks  4.90, at 52 blocks  6.24
+  vs LBA*        ht_0_hightown  w = 5: blocks 10  z =  2.74; scaled z at 32 blocks  4.90, at 52 blocks  6.24
+  vs LBA*        Moscow_0_512   w = 1: blocks 10  z =  4.82; scaled z at 32 blocks  8.62, at 52 blocks 10.99
+  vs LBA*        Moscow_0_512   w = 2: blocks 10  z =  1.97; scaled z at 32 blocks  3.53, at 52 blocks  4.50
+  vs LBA*        Moscow_0_512   w = 5: blocks 10  z =  1.53; scaled z at 32 blocks  2.74, at 52 blocks  3.50  at risk (may be 'not shown' at 32 blocks)
+  vs LBA*        Labyrinth      w = 1: blocks 10  z =  4.27; scaled z at 32 blocks  7.64, at 52 blocks  9.74
+  vs LBA*        Labyrinth      w = 2: blocks 10  z =  3.94; scaled z at 32 blocks  7.05, at 52 blocks  8.99
+  vs LBA*        Labyrinth      w = 5: blocks 10  z =  4.82; scaled z at 32 blocks  8.62, at 52 blocks 10.99
+  vs LBA*-strong AR0304SR       w = 1: blocks 10  z =  4.60; scaled z at 32 blocks  8.23, at 52 blocks 10.49
+  vs LBA*-strong AR0304SR       w = 2: blocks 10  z =  1.53; scaled z at 32 blocks  2.74, at 52 blocks  3.50  at risk (may be 'not shown' at 32 blocks)
+  vs LBA*-strong AR0304SR       w = 5: blocks 10  z =  2.41; scaled z at 32 blocks  4.31, at 52 blocks  5.50
+  vs LBA*-strong ht_0_hightown  w = 1: blocks 10  z =  5.04; scaled z at 32 blocks  9.01, at 52 blocks 11.49
+  vs LBA*-strong ht_0_hightown  w = 2: blocks 10  z =  2.74; scaled z at 32 blocks  4.90, at 52 blocks  6.24
+  vs LBA*-strong ht_0_hightown  w = 5: blocks 10  z =  1.86; scaled z at 32 blocks  3.33, at 52 blocks  4.25
+  vs LBA*-strong Moscow_0_512   w = 1: blocks 10  z =  4.93; scaled z at 32 blocks  8.82, at 52 blocks 11.24
+  vs LBA*-strong Moscow_0_512   w = 2: blocks 10  z =  1.75; scaled z at 32 blocks  3.14, at 52 blocks  4.00
+  vs LBA*-strong Moscow_0_512   w = 5: blocks 10  z =  1.10; scaled z at 32 blocks  1.96, at 52 blocks  2.50  at risk (may be 'not shown' at 32 blocks)
+  vs LBA*-strong Labyrinth      w = 1: blocks 10  z =  4.49; scaled z at 32 blocks  8.03, at 52 blocks 10.24
+  vs LBA*-strong Labyrinth      w = 2: blocks 10  z =  3.40; scaled z at 32 blocks  6.07, at 52 blocks  7.74
+  vs LBA*-strong Labyrinth      w = 5: blocks 10  z =  4.60; scaled z at 32 blocks  8.23, at 52 blocks 10.49

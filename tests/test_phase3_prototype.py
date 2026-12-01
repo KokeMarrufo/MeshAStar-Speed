@@ -35,7 +35,7 @@ import tester4d_lib as L  # noqa: E402
 ROOT = L.ROOT
 SV = os.path.join(ROOT, "tools", "Search Visualization")
 DATA = os.path.join(ROOT, "data")
-POOL = ThreadPoolExecutor(6)
+POOL = ThreadPoolExecutor(int(os.environ.get("TEST_WORKERS", "6")))  # TEST_WORKERS=2 when the laptop is in use
 REL = 1e-5
 TMP = None
 

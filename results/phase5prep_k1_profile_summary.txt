@@ -1,0 +1,86 @@
+Phase 5 prep, K = 1 anchor profile (review_5 change 2, DESIGN.md 7.8 rule P3)
+macOS sample, 1 ms, whole process. ref = upstream 2D (git 12574ff, -O3 -flto -g; runs LazyLBA*, LBA*, MeshA* in one process).
+new = 4D --speeds 1 with the base files, profiling build (-DS4D_PROFILE_NOINLINE -g), one planner per process.
+Instances: readme_w1 (Labyrinth 124 180 4 -> 631 742 0, w = 1), AR0304SR_t3438_w1 (272 436 6 -> 424 212 4, w = 1).
+Raw files: results/phase5prep_k1_profile_<instance>_{ref,new_lba,new_mesh}.txt. Total = sum of all call-graph root lines
+of the main thread (sample lists one thread twice when its label changes, as in readme_w1_ref: 203 + 20896; corrected 2026-11-08). 
+The ref profile mixes three planners in one process, so the reasons it suggests for q = 0.82 are a hypothesis.
+Self samples (top of stack) per function:
+
+== phase5prep_k1_profile_AR0304SR_t3438_w1_new_lba.txt
+  total samples in the main thread: 1920
+     1624  s4d::Tree::pop_best() 
+      240  s4d::run_single_4d(s4d::Options4D const) 
+       35  s4d::Tree::push(int) 
+       17  s4d::Tree::alloc(int, int, int, float, float, int, int, bool) 
+        0  
+
+== phase5prep_k1_profile_AR0304SR_t3438_w1_new_mesh.txt
+  total samples in the main thread: 1167
+      664  s4d::Tree::pop_best() 
+      153  s4d::MeshPlanner::heuristic(int, int, int, bool) 
+      145  s4d::MeshPlanner::jump_scan(s4d::Node const, s4d::FinEntry const*&, int&, int&) 
+       73  s4d::run_single_4d(s4d::Options4D const) 
+       58  s4d::MeshPlanner::prune_scan(int, int, int) 
+       53  s4d::Tree::push(int) 
+       20  s4d::Tree::alloc(int, int, int, float, float, int, int, bool) 
+        0  
+
+== phase5prep_k1_profile_AR0304SR_t3438_w1_ref.txt
+  total samples in the main thread: 7028
+     4508  std::__pop_heap<NodeCompare> (libc++ heap pop) 
+     1402  SearchAlgorithm::solve(Vertex*, Vertex*) 
+      217  MeshGraphParams::heuristic(ptrSearchNode) 
+      196  SearchTree::was_expanded(int, int, int) 
+      169  SearchTree::get_best_node_from_open() 
+      160  SearchTree::add_to_open(ptrSearchNode) 
+      149  index_in_closed(int, int, int) 
+       86  ControlSet::cost(int) 
+       53  MyHEAP::delete_SearchNode(ptrSearchNode) 
+       46  std::map<tuple,int> lookup (LazyLBA* between) std::__tree<std::__value_type<std::tuple<int, int, int, int>, in
+       22  SearchTree::add_to_closed(ptrSearchNode) 
+        6  MyHEAP::resize() 
+        0  
+
+== phase5prep_k1_profile_readme_w1_new_lba.txt
+  total samples in the main thread: 6011
+     5166  s4d::Tree::pop_best() 
+      669  s4d::run_single_4d(s4d::Options4D const) 
+      134  s4d::Tree::push(int) 
+       37  s4d::Tree::alloc(int, int, int, float, float, int, int, bool) 
+        5  _platform_memmove 
+        0  
+
+== phase5prep_k1_profile_readme_w1_new_mesh.txt
+  total samples in the main thread: 3132
+     1766  s4d::Tree::pop_best() 
+      418  s4d::MeshPlanner::jump_scan(s4d::Node const, s4d::FinEntry const*&, int&, int&) 
+      387  s4d::MeshPlanner::heuristic(int, int, int, bool) 
+      184  s4d::run_single_4d(s4d::Options4D const) 
+      169  s4d::MeshPlanner::prune_scan(int, int, int) 
+      157  s4d::Tree::push(int) 
+       45  s4d::Tree::alloc(int, int, int, float, float, int, int, bool) 
+        6  _platform_memmove 
+        0  
+
+== phase5prep_k1_profile_readme_w1_ref.txt
+  total samples in the main thread: 21099
+    14570  std::__pop_heap<NodeCompare> (libc++ heap pop) 
+     3482  SearchAlgorithm::solve(Vertex*, Vertex*) 
+      534  MeshGraphParams::heuristic(ptrSearchNode) 
+      485  SearchTree::was_expanded(int, int, int) 
+      472  SearchTree::add_to_open(ptrSearchNode) 
+      422  index_in_closed(int, int, int) 
+      398  SearchTree::get_best_node_from_open() 
+      193  _dyld_start 
+      177  ControlSet::cost(int) 
+      155  MyHEAP::delete_SearchNode(ptrSearchNode) 
+       85  std::map<tuple,int> lookup (LazyLBA* between) std::__tree<std::__value_type<std::tuple<int, int, int, int>, in
+       36  SearchTree::add_to_closed(ptrSearchNode) 
+       21  MyHEAP::resize() 
+       18  __bzero 
+       11  _platform_memmove 
+        8  mach_msg2_trap 
+        5  SearchTree::~SearchTree() 
+        5  angle_dist(int, int) 
+        0  

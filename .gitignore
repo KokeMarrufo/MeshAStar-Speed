@@ -16,3 +16,9 @@ Thumbs.db
 
 # Phase 2 sweep files: regenerate with python3 "tools/Speed primitives/build_all.py" (sha256 in results/phase2_counts.csv)
 data/sweeps/
+
+# Phase 6 compiled binaries (rebuild with the Phase 6 scripts)
+phase6_bins/
+
+# Temporary run, build, and console logs (CSV, JSON, Markdown, and .txt summaries stay tracked)
+results/*.log

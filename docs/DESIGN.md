@@ -307,8 +307,8 @@ Phase 2 showed that Finals grows much faster than the configurations (3.3). To m
 - finals_entries_scanned: sum over the non-initial calls of the length of Finals(u) (the loop of src/KC_search_params.cpp:545-556).
 - finals_entries_invalid: how many of those got the 1e9 value (blocked or closed end cell).
 - direct_jumps: how often the direct jump (:419-474) fired, and direct_jump_cells_checked (cells it checked).
-- heuristic_time_s: CPU time inside the heuristic. Measuring it adds two clock reads per call, which would slow down the timed runs, so it is only measured with a separate flag `--profile-heuristic` and on a separate run of the same instance; the main Phase 5 runtimes are taken without it.
-Use in RQ2: per instance, split the MeshA* versus LBA* difference into "collision checks saved" (checked cells of LBA* minus MeshA*) and "extra heuristic work" (finals_entries_scanned, and on a sample of instances heuristic_time_s / total time). If the speedup stops growing with K, these counters show whether the Finals cost is the reason. Counters are integers (64-bit), so they do not change the search. Tests: T18 extended (the counters exist; finals_entries_scanned equals the sum of the Finals lengths of the expanded non-initial cells on one tiny instance worked out by hand).
+- heuristic_time_s: time inside the heuristic. Measuring it adds two clock reads per call, which would slow down the timed runs, so it is only measured with a separate flag `--profile-heuristic` and on a separate run of the same instance; the main Phase 5 runtimes are taken without it. (Phase 5 prep, review_5 change 3: it is steady_clock time, not CPU time; the Finals loops of should_prune and of the direct jump are timed too (prune_finals_time_s, jump_finals_time_s); the cost of an empty timer pair is measured and subtracted (*_corr_s); shares use wall_time_corr_s of the same run. Rule P4 in 7.8; result in 7.9.)
+Main evidence (pre-registered in 7.8 rule P4): the counters; the timers are support. Use in RQ2: per instance, split the MeshA* versus LBA* difference into "collision checks saved" (checked cells of LBA* minus MeshA*) and "extra heuristic work" (finals_entries_scanned, and on a sample of instances heuristic_time_s / total time). If the speedup stops growing with K, these counters show whether the Finals cost is the reason. Counters are integers (64-bit), so they do not change the search. Tests: T18 extended (the counters exist; finals_entries_scanned equals the sum of the Finals lengths of the expanded non-initial cells on one tiny instance worked out by hand).
 
 ## 7. Experiment protocol (Professor changes #1 and #3)
 
@@ -331,7 +331,7 @@ Labyrinth (B-002): I sample only from Tests 0 to 10142 of the w = 1 file, the co
 - Seeds: 8700 instance sampling, 8701 bootstrap, 8702 extra correctness set. All saved in results/ with the data.
 
 ### 7.4 Time limit (the code has none today)
-- 60 s of CPU time per planner per instance, measured like the existing search time (clock()).
+- 60 s of CPU time per planner per instance, measured like the existing search time (clock()). (Phase 5 prep: the limit applies in the 1-worker timing pass; the parallel counter pass uses 1.5 x the limit, 7.8 rule P6; the final choice of limit is in 7.9.)
 - Implementation: `--time-limit S` in the C++ A* loop (check clock() every 1024 iterations; stop and report status "timeout"). Each planner runs in its own process (`--planner`), so a slow LazyLBA* can no longer take time from MeshA*. The Python driver also kills a process after 180 s of wall time as a safety net (status "killed").
 - A timeout counts as "not solved by this planner". The timeout rate (timeouts / instances) is reported for every (map, K, w, planner) cell in the main text.
 - Timeout-rate rule (review_2 change 4): if the pilot shows more than 10% timeouts in any cell, before the main run I first raise the limit to 180 s; if the projected total runtime then exceeds the budget, I lower N (200 -> 150 -> 100). The pilot results and the projected total runtime (number of planner runs x pilot mean time per run, per cell) are written to results/ before the main run starts. At N = 200 the main grid is 200 x 4 maps x 4 K x 3 w x 4 planners (LBA*, LBA*-strong, LazyLBA*, MeshA*) = 38,400 planner runs (28,800 with the original three planners).
@@ -354,7 +354,7 @@ Labyrinth (B-002): I sample only from Tests 0 to 10142 of the w = 1 file, the co
       above C* (K = 1, Moscow_0_512, ratio 1.001443 for both planners, results/phase3_hscale_case.txt), so
       (a) is not expected to be 0.
 - Costs at w > 1: median cost relative to the w = 1 cost (like paper Table 2).
-- Timing noise: at most 4 parallel workers (the M3 Pro has 5 performance cores, results/env.txt); the four planners of one instance run back to back on the same worker; 5% of the runs are repeated to measure run-to-run variation.
+- Timing noise: (replaced in the Phase 5 prep by 7.8 and 7.9: the calibration showed that 4 parallel workers make every planner about 1.45 times slower in CPU time and move the MeshA* / LBA* ratio by about 6%, so times come from a 1-worker timing pass with 3 repeats; counters from a parallel counter pass.)
 
 ### 7.6 LBA*-strong baseline (review_2 change 1)
 A second LBA* that a careful implementer would write. Same A*, same OPEN, same heuristic, same costs, so the same optimal costs; only the successor loop changes:
@@ -390,7 +390,322 @@ Pre-registered hypothesis and test (fixed before Phase 5):
 - Test: Page's trend test (Page's L) on per-instance log r over the ordered levels K = 1, 2, 3, 4 (blocks = instances solved by both planners at all four K, ranks within each block). One-sided (the alternative is "speedup increases with K"), alpha = 0.05, Holm correction over the 4 maps x 3 weights x 2 baselines = 24 tests. Normal approximation of L (fine for 100 or more blocks), written with the standard library and checked in T15 on a textbook example.
 - Secondary (reported, not used for the decision): Spearman correlation between b and log r over all (instance, level) pairs; the same Page test on sweeps A and B (levels ordered by b) and the censored view of section 7.5.
 - H1 counts as supported for a (map, w, baseline) cell only if the Page test rejects after Holm and the median speedup at K = 4 is larger than at K = 1.
+- RQ2 endpoint (made explicit on 2026-11-08, review_5b blocker 1). The RQ2 decision is the Page test above on TIME
+  (per-instance log(t_MeshA* / t_baseline) from the 1-worker timing pass), against LBA* and LBA*-strong, Holm over
+  the 24 tests, with a permutation p-value next to the normal one (7.9). H1 is about speedup, as fixed in Phase 1.
+  The counter tests on the N = 100 counter sample are mechanism evidence, reported in full: checked_cells
+  (collision work saved), generated_nodes and expansions (heap work), and the Finals counters (extra heuristic
+  work). They never decide H1. How a disagreement is read (fixed now): if the time trend is positive and the
+  checked-cells trend is negative or flat (for example against LBA*-strong, which checks each shared trace once),
+  the K effect comes from fewer generated nodes or heap operations, not from fewer collision checks; that is a
+  finding, reported with the generated_nodes trend next to it. If the time trend is not shown but a counter trend
+  is, the counter saving does not turn into time (for example it is eaten by the Finals scan), which is also
+  reported, with the Finals counters. Openness note: this wording was fixed after the Professor looked at the pilot
+  (10 instances per map, 4-worker times), where the time trend was positive in all 12 (map, w) cells against both
+  baselines and the checked-cells trend against LBA*-strong was negative in 10 of 12 (review_5b). The reason for the
+  wording is the Phase 1 H1 text, not the pilot, but because the pilot was seen, both the time tests and all counter
+  tests are reported in full whichever way Phase 5 comes out.
+- K = 1 anchor (review_5 change 2, rule P3 of 7.8; results/phase5prep_k1_anchor_summary.txt). Under equal load the
+  4D code at K = 1 has exactly the upstream counters (738 of 738 runs) but not the upstream speed: new / upstream
+  CPU time is 0.82 for LazyLBA*, 0.85 for LBA* and 0.70 for MeshA* (medians over 41 to 46 pairs), so the 4D
+  MeshA* / LBA* ratio at K = 1 is 0.82 times the upstream ratio (95% interval 0.81 to 0.83). The 4D code is faster
+  for all planners, and more so for MeshA*. The profile (results/phase5prep_k1_profile_summary.txt) shows the heap
+  pop as the largest cost in both codes; upstream also calls small functions out of line (was_expanded,
+  index_in_closed, ControlSet::cost, heuristic) and uses the fixed 324 MB bitset, and MeshA* does more closed-set
+  lookups per expansion (the Finals scans), so it gains more from the smaller, map-sized bitset and the inlined
+  checks. These are explanations from the profile, not separate experiments. Removing the difference would mean
+  making the 4D code slower or changing the upstream code (rule 1), so I do neither. Decision: RQ2 compares K
+  inside the 4D code only (all K, also K = 1, run with --speeds K). The report shows the 4D K = 1 speedup next to
+  the upstream K = 1 speedup on the same 82 pairs and says that the 4D speedup starts about 1 / 0.82 = 1.2 times
+  higher. The claim "the speedup grows with K" is about the 4D code; the upstream value is context.
 
+
+### 7.8 How a time is measured, and the Phase 5 prep rules (review_5 changes 1 to 4; pre-registered)
+Written on 2026-11-07 BEFORE any calibration, anchor or pilot run of this section was started. The rules below
+decide what Phase 5 does; the results only fill in the numbers. Script: scripts/phase5prep.py; data:
+results/phase5prep_* (and results/phase5_timing_calibration*, the name review_5 asks for).
+
+What is recorded for every planner run (C++ --stats-out, one JSON line, Phase 5 prep build):
+- search_time_s = CPU time of the search (clock(), user + system), the number that is limited and compared.
+- wall_time_s (steady_clock), user_time_s and sys_time_s (getrusage), peak_rss_bytes (ru_maxrss, bytes on macOS;
+  the process peak, so one planner per process), invol_ctx_switches, vol_ctx_switches, minor_faults, major_faults
+  (differences over the search), setup_time_s (tree and table build, outside search_time_s, as upstream) and
+  load_time_s (reading the three files). A run is flagged "loaded" if wall_time_s / search_time_s > 1.05.
+- mem_estimate_end_bytes: node pool + free list (by capacity) + OPEN (by size) + bitset. --mem-limit-mb M stops
+  a planner with status "memout" when this estimate passes M MiB (checked with the time limit, every 1024
+  expansions). It is deterministic (no OS call). A memout is censored like a timeout.
+- status: solved, no_path, timeout, memout, or error (any exception that is not a reader error, for example the
+  LBA*-strong copy limit or std::bad_alloc; the stats line is still written and the exit code is 3).
+
+Rule P1 (calibration, review_5 change 1). Instances: from the DESIGN 7.2 draw (scripts/phase4_lib.py
+phase5_stratum_draw, seed "8700:<map>:<stratum>"), per map the first 4 of stratum 2 and the first 3 of strata 3 and
+4 in draw order: 10 per map, 40 in all. K = 1 and K = 4, w = 1, h-scale 1.0 (the speed-run setting), all four
+planners, one planner per process, the four planners of one (instance, K) back to back on the same worker
+(LazyLBA*, LBA*, LBA*-strong, MeshA*). CPU limit 30 s per run (to keep the prep short). Condition A = 1 worker,
+condition B = 4 workers. 3 repeats of each, in the order A, B, A, B, A, B, all under `caffeinate -i`, on power,
+with no other job of mine running. Per planner run the median of its 3 times is used. Only runs that are solved in
+all 6 repetitions and have a condition A median >= 20 ms enter the ratios.
+Reported: per planner, the median over runs of (median B / median A); per (instance, K), r = t_MeshA* / t_LBA* in
+A and in B, and the median over instances of r_B / r_A (the same for LBA*-strong and LazyLBA* as the baseline);
+wall / CPU and peak RSS per planner and condition.
+Decision (fixed now): if the median of r_B / r_A for the MeshA* / LBA* pair, or for the MeshA* / LBA*-strong pair,
+is outside [0.97, 1.03], the Phase 5 timing pass uses 1 worker. Otherwise it may use 4 workers.
+
+Rule P2 (Phase 5 structure). A counter pass and a timing pass.
+- Counter pass: every run of the grid once, in parallel (4 workers; counters are deterministic, so load does not
+  change them). It gives every counter, the path and the cost, and peak RSS.
+- Timing pass: 3 repeats of every timed run, with the worker count of rule P1, the planners of one instance
+  interleaved (ABAB order: repeat 1 of all four planners, then repeat 2, then repeat 3), median of 3 used.
+  The solved / timeout status used for the timing tables is the one of the timing pass (timeout if 2 of the 3
+  repeats time out); the counter tables use the counter pass.
+- Short runs: a run whose median CPU time is below 20 ms is flagged "short". The RQ2 timing tables are given for all
+  runs and for the runs where both planners of the pair are not short; short runs are not repeated more (budget),
+  their RQ2 evidence is the counters.
+- Memory budget: workers x the largest peak RSS of the pilot cell must stay below 24 GB. Each run gets
+  --mem-limit-mb = 24 GB / workers (6144 MiB for 4 workers) as a safety stop.
+- A "loaded" run (wall / CPU > 1.05) in the timing pass is repeated once more; the count is reported.
+
+Rule P3 (K = 1 anchor, review_5 change 2). The 82 pairs of the T1 / T2 set (80 baseline pairs + README w = 1, 8).
+One process at a time, alternating: new = --speeds 1 with the base files, one planner per process (LazyLBA*, LBA*,
+MeshA*); ref = the upstream binary built from git commit 12574ff (same build command), which runs the three
+planners in one process; 3 repeats each (README pairs too). Reported: per planner the median over pairs of
+(median new / median ref), and per pair q = (MeshA* / LBA* in new) / (MeshA* / LBA* in ref), median, IQR and a
+bootstrap 95% interval of the median (10000 resamples, seed 8701), pairs with all ref medians >= 20 ms only.
+Decision: the K = 1 anchors "differ" if the 95% interval of the median q excludes 1 and |median q - 1| > 0.03.
+Then two instances are profiled with macOS `sample` (new and ref) and either the cause is removed without
+changing any counter (T2 must stay 82 of 82) or 7.7 says that RQ2 compares K inside the 4D code only, and the
+report shows the 4D K = 1 anchor next to the upstream value.
+
+Rule P4 (heuristic and Finals timers, review_5 change 3). With --profile-heuristic three regions are timed with
+std::chrono::steady_clock: heuristic() (all calls), the Finals loop of should_prune, and the Finals loop of the
+direct jump. Every start / stop pair is counted. Before the search the program measures an empty pair (median of
+5 blocks of 200000 pairs): empty_pair (what an empty pair adds to an accumulator) and pair_cost (what one pair
+costs the whole run). Reported: raw and corrected times (corrected = raw - pairs x empty_pair) and
+wall_time_corr_s = wall_time_s - all pairs x pair_cost. One clock: shares are timed_total_corr_s /
+wall_time_corr_s, both steady_clock, from the same profiled run; the profiled run is a separate run and its times
+are never used as the search time. Cross-check: 3 MeshA* instances at K = 4 with a profiling build
+(-DS4D_PROFILE_NOINLINE keeps the three loops as functions) under `sample` at 1 ms; the sample share of the three
+functions is compared with the timer share of the same build.
+Phase 5 profiled sample (fixed now): per map, the first 5 instances of each stratum of the draw (20 per map, 80 in
+all), K = 1..4, w = 1, h-scale 1.0, LBA* and MeshA*, one profiled run each. (Reduced on 2026-11-08 to the first 3
+per stratum, 48 instances, at 1 worker, by review_5b option C; 7.9.)
+Main RQ2 evidence (fixed now): the counters (checked_cells, expansions, generated_nodes, finals_entries_scanned,
+prune_finals_scanned, jump_finals_scanned, heuristic_calls_noninitial). The times, and the profiled shares even
+more, are support, not the main evidence. (Narrowed on 2026-11-08, review_5b blocker 1: this is about the question
+"is the Finals cost the reason"; the RQ2 decision itself is the timing Page test, see 7.7 "RQ2 endpoint".)
+
+Rule P5 (pilot, review_5 change 4). DESIGN 7.2 pilot: per map 10 instances from the same draw: the first 2 of
+strata 1 and 2 and the first 3 of strata 3 and 4 (more from the expensive strata, because they decide the budget).
+All K = 1..4, w in {1, 2, 5}, h-scale 1.0, four planners, one planner per process, with the worker count of rule P1.
+The pilot runs with a 180 s CPU limit, so one run answers both questions: a run is a timeout at 60 s if its CPU time
+is above 60 s (or it timed out at 180 s), and a timeout at 180 s if it timed out. Reported per (map, K, w, planner):
+timeout rate at 60 s and 180 s, median and max CPU time, peak RSS. Projected Phase 5 wall time (main grid, counter
+pass + 3-repeat timing pass) at 60 s and 180 s = sum over cells and strata of (N / 4) x (mean pilot CPU time of the
+stratum, with a timed-out run counted as the limit) x (1 + 3) / workers of each pass. (The 180 s projection uses
+the 180 s times; the 60 s projection caps every time at 60 s.)
+Decision (fixed now, replaces the old 7.4 rule only by adding the budget numbers): Phase 5 total budget 24 h of
+wall time for the main grid. Limit: 60 s if no (map, K, w, planner) cell has more than 10% timeouts at 60 s;
+otherwise 180 s if the 180 s projection at N = 200 fits the budget; otherwise the limit that has fewer cells above
+10% at the largest N in (200, 150, 100) whose projection fits. Censored view for cells with many baseline timeouts
+(Labyrinth, K = 4, stratum 4 is expected): the ratio t_MeshA* / limit is reported as an upper bound with the count
+of such instances next to the median, exactly as in 7.5; the cell is marked in every table.
+
+Rule P6 (added on 2026-11-07 at 22:16 local, after calibration repeats 1 and 2 of both conditions AND 70 of 80 runs of
+repeat 3, condition A (wording corrected for B-013), and before the pilot started; it applies only if rule
+P1 fires). What I saw at that point (results/phase5_timing_calibration.csv, not yet the decision): with 4 workers
+every planner used about 1.4 times more CPU time than alone, and the per-instance MeshA* / LBA* ratio moved by
+about 5%. A rough sizing from the same file says one pass of the full grid at 1 worker takes far more than 24 h at
+N = 200, so "3 repeats at 1 worker for every run" cannot be done. Rules, fixed now:
+- Counter pass: the full grid, 4 workers, CPU limit 1.5 x L (L = the Phase 5 limit). Its times are not used and its
+  status is not used for timeout rates. (Corrected 2026-11-08, review_5b: "a run that ends within L alone ends
+  within 1.5 L under 4-worker load" holds only at the median factor 1.45; the calibration maximum is 1.84 (MeshA*)
+  and 1.77 (LBA*). So the cap is now 2 L, and a counter-pass timeout is run once more alone with limit L; 7.9.) It
+  gives the counters, costs and paths of every run, and RQ1.
+- Timing pass: 1 worker, limit L, 3 repeats, planners interleaved, median, on a stratified subsample: the first n
+  instances of each stratum's draw (the same draw, so the subsample is nested in the counter sample), with n the
+  largest value in (50, 25, 13) per stratum whose projected time fits the timing budget. The timing tables, the
+  timeout rates at L and the RQ2 timing test use only this subsample; the RQ2 counter test uses the full sample.
+- Budget split of the 24 h: counter pass at most 8 h (else N drops 200 -> 150 -> 100 as in 7.2), timing pass at most
+  16 h.
+- Pilot (deviation from rule P5, because a 1-worker pilot would take about 2.5 h): the pilot runs with 4 workers and
+  a CPU limit of 260 s (about 180 s alone). Every pilot time is divided by the calibration factor B / A of its
+  planner (median over the calibration runs, results/phase5_timing_calibration_summary.txt) to estimate the 1-worker
+  time; timeouts at 60 s and 180 s are judged on the estimated time. The 4-worker numbers are kept in the CSV next to
+  the estimate. This is an estimate and is called one in STATUS.
+
+### 7.9 Phase 5 prep results and the final Phase 5 protocol (2026-11-08)
+Results of the rules in 7.8 (files in results/, all from scripts/phase5prep.py):
+- P1 calibration (results/phase5_timing_calibration_summary.txt): 320 planner runs x 6 repetitions, all 1920 rows.
+  4 workers / 1 worker CPU time, median per planner: LazyLBA* 1.4275, LBA* 1.4515, LBA*-strong 1.4490, MeshA*
+  1.4525; wall / CPU median 1.0000 (A) and 1.0001 (B). Median r_B / r_A: MeshA* / LBA* 0.9431 (95% interval 0.8825
+  to 1.0523; K = 1: 0.8675, K = 4: 1.1555), MeshA* / LBA*-strong 0.9359. The rule fires: timing at 1 worker. The
+  wall / CPU > 1.05 flag does not catch this kind of load (the slower core still runs the process all the time), so
+  the protection is the 1-worker rule, not the flag. Run-to-run spread at 1 worker, (max - min) / median of 3
+  repeats: median 0.012 to 0.017 per planner.
+- P3 K = 1 anchor: see 7.7 (anchors differ; RQ2 inside the 4D code).
+- P4 timers (results/phase5prep_heuristic_timer_summary.txt): empty pair 12.4 to 13.3 ns, full pair 30.2 to 32.4 ns;
+  the profiled runs are 10.7% to 17.6% slower than plain runs. Corrected share of heuristic() + prune scan + jump
+  scan in MeshA* at K = 4: 0.16 (Moscow 4262), 0.36 (AR0304SR review_5 instance), 0.33 (ht 3556); `sample` on the
+  noinline build gives 0.28, 0.44, 0.41 for the same functions and 0.65, 0.41, 0.49 for the heap pop (pop_best). So
+  the Finals loops are a real but not the largest cost of MeshA* at K = 4; the heap is. The timer shares are low by
+  about 0.07 to 0.12 against the sampler, so they are reported as a lower bound, with the sampler share next to
+  them, and only as support.
+- P5 / P6 pilot (results/phase5prep_pilot_summary.txt, _breakdown.txt): 1920 of 1920 runs solved within the 260 s
+  4-worker cap (about 180 s alone). Estimated 1-worker timeouts: more than 10% at 60 s in 6 of 192 cells (Labyrinth,
+  K = 3 and 4, w = 1, LazyLBA*, LBA*, LBA*-strong; up to 0.50 for LazyLBA* at K = 4), 0 cells at 180 s. Largest peak
+  RSS 1753.7 MiB (4 workers: 6.85 GiB, inside the 24 GiB budget). Projection at 180 s: counter pass 12.8 h at
+  N = 200, 9.6 h at 150, 6.4 h at 100 (4 workers); timing pass (1 worker, 3 repeats, all four planners) 106.6 h at
+  n = 50 per stratum, 53.3 h at 25, 27.7 h at 13. Labyrinth is 74.9% of the time, w = 1 66.5%, LazyLBA* 36.4%.
+
+Decision by the pre-registered rules: the limit becomes 180 s (6 cells above 10% at 60 s, none at 180 s, and 180 s
+costs only about 2% to 8% more than 60 s in the projection). The counter pass fits 8 h only at N = 100 per map. No
+timing-pass size in (50, 25, 13) fits 16 h, so rule P6 has no answer inside the 24 h budget. I do not pick a way out
+on my own; this is my recommendation for the Professor and the user to approve before Phase 5 starts:
+
+Full Phase 5 protocol, option C (revised 2026-11-08 after review_5b). Kept for reference only: the user chose a
+smaller budget on 2026-11-09, and the protocol that is run is the 14 h protocol at the end of this section.
+- Instances: DESIGN 7.2 draw (seed 8700, strata by bucket quartiles), counter sample N = 100 per map (first 25 of each
+  stratum's draw), 400 in all. Timing subsample: the first 13 of each stratum's draw (52 per map, 208 in all), nested
+  in the counter sample. Profiled sample (rule P4, reduced): the first 3 of each stratum (12 per map, 48 in all).
+  Extra correctness set of 7.2: 20 per map, K = 2..4, w = 1, h-scale 0.99.
+- Settings: K in {1, 2, 3, 4}; w in {1, 2, 5}; h-scale 1.0 for the speed runs (RQ2, RQ3); RQ1 at h-scale 0.99, w = 1,
+  for LBA*, LBA*-strong and MeshA* (counter pass; LazyLBA* is not needed for the theorem check); four planners in the
+  main grid, one planner per process; start speed 1, goal any speed. Sweeps A, B and Control C (7.7) on AR0304SR and
+  ht_0_hightown, w in {1, 2}, N = 100, all four planners, in the counter pass (part of the plan, not optional); sweep
+  timing only if time is left.
+- Limits: L = 180 s CPU per planner run in the timing pass and the profiled runs; 2 L = 360 s in the counter pass
+  (the calibration's largest 4-worker factor is 1.84, below 2; a counter-pass timeout at 360 s is still run once
+  more alone at 1 worker with the same cap of 360 s (2 L) before it counts as a timeout, so RQ1 and the counter tests cannot lose a run
+  that ends within L alone); --mem-limit-mb 6144 in all passes (4 x 6 GiB = 24 GiB); a wall-clock kill at
+  3 x the cap + 30 s; memout and error count as censored like a timeout.
+- Workers: counter pass 4; timing pass and profiled sample 1, under `caffeinate -s -i`, on power, nothing else
+  running.
+- Load rule for the timing pass (review_5b): was "a timing run started at a 1-minute load average above 1.5 is run
+  again". REPLACED on 2026-11-09 by the quiet-machine guard of the 14 h protocol below (B-015: the runner's own
+  back-to-back runs keep the load average near 1.0, so 1.5 is not reachable on this Mac). The load average is still
+  recorded in every timing row (loadavg_1m).
+- Repeats (option C): timing pass 2 repeats for LBA*, LBA*-strong and MeshA*, interleaved (repeat 1 of all planners
+  of an instance, then repeat 2); if the two differ by more than 5% of their mean, a third repeat is run at once and
+  the median of 3 is used, otherwise the mean of 2. LazyLBA* 1 repeat (a reference planner, not in the RQ2 test).
+  In the calibration 44 of 292 one-worker runs (15.07%) would have needed the third repeat.
+- Budget (results/phase5prep_budget_summary.txt, scripts/phase5prep_budget.py; every planned run, proxies for the
+  RQ1, sweep and correctness runs are stated in the script): option C 28.40 h. For comparison, with the same other
+  parts: option A (3 repeats, profiled sample 5 per stratum) 33.80 h, option B (2 repeats, no third, 5 per stratum)
+  27.92 h. Parts of C: counter pass main grid 6.41 h, RQ1 at 0.99 2.71 h, sweeps A and B 1.47 h, Control C 0.37 h,
+  correctness set 0.82 h, profiled sample 0.61 h, timing pass 16.00 h. Not in the number: load-average reruns and the
+  anchor --planner all control (minutes). Recommended budget: 30 h of wall time (two nights; the runner resumes).
+- Order of cuts (pre-registered), applied one at a time only while the running projection or the real run is above
+  30 h: (1) no sweep timing (already none); (2) profiled sample 3 -> 2 per stratum (28.19 h); (3) Control C at w = 1
+  only (28.13 h). N = 100 per map and n = 13 per stratum are never cut. If the user wants fewer hours, option C
+  without sweeps A, B and Control C is 26.56 h, and then the report must say that the "why" part of RQ2 is missing.
+- Short runs (< 20 ms median): flagged, reported in a separate table.
+- What is reported. RQ1 (counter pass): exactly 7.5 at h-scale 0.99 and 1.0 per (map, K). RQ2 (endpoint fixed in 7.7,
+  see "RQ2 endpoint" there): (a) the DECISION: Page's test on per-instance log(t_MeshA* / t_baseline) over K = 1..4
+  from the timing pass (52 blocks per map), against LBA* and LBA*-strong, one-sided, Holm over the 24 (map, w,
+  baseline) tests, normal approximation plus a permutation p-value (random permutation of the K labels within each
+  block, 100000 draws, seed 8701); both views of 7.5 (solved by both; censored with the 180 s bound); Wilcoxon per
+  cell with Holm; a cell that does not reject is reported as "not shown at n = 52" with the median ratio per K and
+  its bootstrap interval, not as "no effect". (b) mechanism evidence, counter pass, N = 100 per map, reported in full
+  whatever (a) says: the same Page test on log ratios of checked_cells (collision work), generated_nodes and
+  expansions (heap work), and finals_entries_scanned, prune_finals_scanned and jump_finals_scanned (extra heuristic
+  work). (c) the 4D K = 1 anchor next to upstream (7.7). (d) the profiled sample of 7.8 P4: timer shares as a lower
+  bound, with the sampler shares of the prep next to them. RQ3: search_memory_bytes (claim), peak RSS (check),
+  bitset_bytes, fixed_table_bytes, setup_time_s and load_time_s per planner and K (review_5 change 5).
+- Censored cells: the pilot had no timeout at 180 s (an estimate from scaled 4-worker times; the largest estimate is
+  151.6 s, Labyrinth, K = 4, w = 1, LazyLBA*, and could be above 180 s alone with an unlucky factor), so few are
+  expected; if a (map, K, w, planner) cell has more than 10% timeouts in the timing pass, its ratios are shown as
+  bounds (t_MeshA* / 180 s), with the count next to the median, marked in every table (7.5).
+- Deviation list for the report: rule P6 (added 2026-11-07 at 22:16 local, after calibration repeats 1 and 2 of both
+  conditions and 70 of 80 runs of repeat 3, condition A (B-013), before the pilot, for feasibility), the RQ2 wording fix of review_5b (after the Professor saw the pilot), the 4-worker pilot scaled by
+  a factor, the reduced profiled sample.
+- Anchor control (review_5b, not a blocker): during Phase 5, about 10 anchor pairs with the 4D binary and
+  `--planner all` (3 planners in one process, like upstream), 3 repeats; if q moves toward 1, the report says so.
+
+#### The Phase 5 protocol that is run: 14 h (the user's decision, 2026-11-09)
+The user's decision, in the user's words: "14 hours fits best i have to work and do homework on this laptop". Total
+machine time about 14 h, hard cap 15 h. This was decided before any Phase 5 run, so it is a change of the
+pre-registration, not a reaction to results. Everything not named here stays as in option C above (endpoint 7.7,
+limits, censoring, short-run flag, reporting).
+- Machine use. Counters are deterministic, so the counter work runs in the day while the user works: 2 workers by
+  default (--workers), at low priority (`nice -n 10`, --nice). Check (results/phase5prep_nice_test.txt): `nice -n 19`
+  leaves every counter and the cost identical in 12 of 12 runs, and CPU time stays in the normal range (LBA* 3.65 s
+  against 3.35 to 3.66 s), so nice does not put runs on the efficiency cores (unlike `taskpolicy -c background`, 5 to 6
+  times slower). Day times are never used. The timing pass needs an idle machine: it runs only unattended (night),
+  1 worker, no nice, with the other-process CPU guard (more than 1.0 core used by other processes during the run: run again, B-015), in chunks of at most 6.5 h
+  (--max-hours; the runner stops at a task boundary, the next night resumes).
+- Timeouts in the day pass are not lost: the cap is 2 L = 360 s CPU (CPU time is not used up while a niced process
+  waits, so waiting does not cause a timeout; only a slower core does, at most 1.84 times in the calibration), and
+  every day-pass run that does not finish (timeout, memout, killed) is run again alone at night (part N0, 1 worker,
+  no nice, cap 360 s) before it counts as a timeout. The same is done for the counters of a timing run that does not
+  finish within L.
+- Samples (DESIGN 7.2 draw, seed 8700, draw order, all nested):
+  counter sample 12 per stratum (48 per map, 192 in all); timing sample its first 8 per stratum (32 per map, 128);
+  RQ1 at h-scale 0.99 the first 5 (20 per map); sweeps the first 6 on AR0304SR and ht_0_hightown (24 per map);
+  profiled sample the first 2 (8 per map); extra correctness set 5 per map (seed 8702, K = 2..4).
+  The timing pass also gives the counters of LBA*, LBA*-strong and MeshA* on the timing sample, so the day pass runs
+  all four planners only on the 4 counter-only instances per stratum, and LazyLBA* on the timing sample.
+- Quiet-machine guard of the timing pass (B-015, 2026-11-09; replaces the review_5b rule "rerun a timing run that
+  started at a 1-minute load average above 1.5"). Reason: the night pass runs planners back to back, so its own
+  previous run keeps the load average near 1.0 and the Mac's background adds more; all 11 load averages logged at
+  part starts after 1-worker runs were 1.37 or more, 9 above 1.5, so the old rule would rerun most runs and sleep for
+  hours (docs/BUGS.md B-015). New rule (scripts/phase5_run.py Guard): after every timing and profiled run the runner
+  takes a `ps -A -o pid=,ppid=,time=` snapshot (about 0.016 s) and computes the CPU used by OTHER processes (all
+  processes except the runner and its descendants, that is its mesh_astar children and the ps calls; a process that
+  appeared in the window counts with all its CPU time) over the last 1 s or more (a rolling window of snapshots, so a
+  short run is judged on the last second, not on its own few milliseconds). If that is above 1.0 core, the run is
+  run again: up to 3 starts, 10 s apart, no wait after the last start, and only while the session's guard budget
+  (time of reruns plus waits, 540 s per night session) lasts. A run that never got a quiet window, or came after the
+  budget was used up, is kept with load_flag = 1; the analysis gives every timing result with and without flagged
+  runs. Every timing row records loadavg_1m (kept as a field), load_retries, load_flag, and in stats_json
+  runner_other_cores, runner_window_s and runner_guard_wait_s. Why 1.0 core, without a night measurement: in the
+  calibration 3 other busy cores (condition B) moved the MeshA* / LBA* ratio by 5.7% (median 0.9431); if the effect
+  grows about linearly with the other load, the 3% bound of rule P1 is reached at about 3 x 3 / 5.7 = 1.6 other
+  cores, and 1.0 leaves a margin of 1.6. (The linear scaling is an assumption.) For reference, with the user working
+  in the day (browser, video), other processes used 0.41 to 0.63 cores, measured with the same probe while a
+  mesh_astar child of the probe ran (it was left out as it should be). Cost: 0.016 s per run plus at most 2 x 540 s of
+  guard time, 0.35 h in all (in the budget).
+- Repeats: option C (2 interleaved repeats, a third at once when the two differ by more than 5% of their mean, median
+  of 3 or mean of 2) for LBA*, LBA*-strong, MeshA*. On resume (B-016) a job whose repeats 1 and 2 differ by more than
+  5% and that has no third repeat gets it; at the start of every night pass the runner reports and first finishes
+  every incomplete job from an earlier stop. LazyLBA* is not timed (counters only; it is a reference planner,
+  not in the RQ2 test).
+- Parts and hours (results/phase5prep_budget_summary.txt, scripts/phase5prep_budget.py plan14):
+  day: D1 main grid, 4 planners, 4 counter-only instances per stratum 2.05 h; D2 LazyLBA* on the timing sample 1.48 h;
+  D3 RQ1 at h-scale 0.99, w = 1, 3 planners, 5 per stratum 1.09 h; D4 sweeps A, B and Control C at w = 1, 6 per
+  stratum 0.72 h; D5 correctness set 0.41 h; sum 5.75 h (2 niced workers; the 4-worker slowdown factor is assumed,
+  so if the user loads the laptop more the day pass takes longer, with the same results).
+  night: N1 timing pass 7.78 h; N2 profiled sample 0.41 h; N3 reserve for N0 reruns 0.50 h; N4 quiet-machine guard
+  0.35 h; sum 9.03 h, so two nights (6.5 h, then about 2.5 h).
+  Total 14.78 h (was 14.44 h before the B-015 guard cost was added).
+- What was cut against option C (28.40 h): counter sample 100 -> 48 per map; timing sample 52 -> 32 per map; RQ1 at
+  0.99 100 -> 20 per map; sweeps 100 -> 24 per map and w = 2 dropped; correctness set 20 -> 5 per map; profiled
+  sample 3 -> 2 per stratum; LazyLBA* timing 1 repeat -> none. Kept: all 4 maps, K = 1..4, w in {1, 2, 5}, both
+  baselines, the sweeps, RQ1 at both h-scales, the 180 s limit, the repeat scheme.
+- Order of cuts if the real run goes above 15 h (pre-registered): (1) D4 sweeps 6 -> 4 per stratum; (2) N2 profiled
+  sample -> 1 per stratum; (3) D3 RQ1 at 0.99 5 -> 3 per stratum. The timing sample (8 per stratum) and the counter
+  sample (12 per stratum) are never cut. If N1 cannot finish, the runner goes instance by instance (all K and w of
+  one instance before the next), so at a stop at most one instance is incomplete; a resume finishes it, and the
+  Page test uses complete blocks only.
+- Power loss (estimate; results/phase5prep_budget_summary.txt, Page z on the pilot, 10 blocks per (map, w), 4-worker
+  times, exploratory, scaled by sqrt(blocks / 10)). With 32 timing blocks per map, 21 of the 24 RQ2 cells have a
+  projected z above 2.87 (the first Holm step); 3 are at risk of "not shown at n = 32": Moscow_0_512 w = 5 against
+  LBA* (projected z 2.74), AR0304SR w = 2 against LBA*-strong (2.74) and Moscow_0_512 w = 5 against LBA*-strong
+  (1.96). At 52 blocks (option C) only the last one was below 2.87 (2.50). So the cut costs about two weak cells at
+  large w; the w = 1 cells (projected z 7.6 to 9.0) are not at risk. A cell that does not reject is reported as "not
+  shown at n = 32" with the median ratio per K and its bootstrap interval (7.9 above). The counter tests have 48
+  blocks per map.
+- Commands (scripts/phase5_run.py; plain-English steps in docs/PHASE5_RUNBOOK.md). Nothing has been started.
+  Day (laptop in use, plugged in): `caffeinate -s -i /usr/bin/python3 scripts/phase5_run.py --pass day --workers 2 --nice 10`
+  Night chunk (unattended, plugged in, lid open): `caffeinate -s -i /usr/bin/python3 scripts/phase5_run.py --pass night --max-hours 6.5`
+  Progress: `/usr/bin/python3 scripts/phase5_run.py --pass status`; pause: `touch results/phase5_STOP` (running
+  planner runs finish, no new one starts); resume: `rm results/phase5_STOP` and the same command.
+  Day and night passes must not run at the same time. --out-dir DIR puts all runner files in DIR (for tests and
+  smoke runs; the default results/ is unchanged). Stopping: STOP file, Ctrl-C, or `kill <runner pid>` (SIGTERM also
+  stops the running mesh_astar child; a run stopped that way writes no row and is simply run again on resume).
+- No pooling with the prep data: the calibration and pilot instances are inside the timing sample (nested by design),
+  but rows from results/phase5_timing_calibration.csv, results/phase5prep_pilot.csv or any other phase5prep_* file
+  are never pooled with Phase 5 rows (results/phase5_counter.csv, _timing.csv, _profiled.csv). The Phase 5 analysis
+  reads only the three Phase 5 files.
 ## 8. "Same as upstream" (Professor change #4)
 
 Definition (three levels):
@@ -459,7 +774,7 @@ How 2D mode stays safe:
 - R6 Fairness: the copies share traces, which helps MeshA*. This is the real structure of the speed problem, not a trick, but I will say it clearly. Also, upstream LBA* checks the whole trace before it checks if the end state is closed (src/KC_search_params.cpp:128-132), which inflates its checked cells. I keep the upstream baseline for comparability with the paper and, since review_2, also run LBA*-strong (section 7.6) in the main Phase 5 grid, so the speedup is never reported only against a weak baseline.
 - R7 kappa_max is a numerical estimate; a geometry near a threshold could flip. It is deterministic and recorded, and only the order matters.
 - R8 Memory: MeshA* bitset up to about 346 MB on Labyrinth at K = 4 with 4 workers: fits in 36 GB (results/env.txt).
-- R9 Timing noise from efficiency cores and parallel runs. Plan: 4 workers, paired runs, 5% repeats.
+- R9 Timing noise from efficiency cores and parallel runs. Plan (Phase 5 prep, measured): 1-worker timing pass with 3 interleaved repeats, parallel counter pass, wall / CPU and getrusage fields per run (7.8, 7.9).
 - R10 K = 1 identity of generated files may fail if numbering order differs. Plan: Level B (a) as the hard check. (Phase 2: closed. Both generated K = 1 files are byte-identical to the base files, so Level B (a) and (b) use the same bytes.)
 - R11 Acceleration simplification (section 2.3).
 - R12 b(K) grows only from 50.00 to 51.75 between K = 3 and 4, so the RQ2 signal may be flat there. Plan: report b(K) and per-level b next to the speedup.
@@ -584,15 +899,17 @@ In Sweep B the geometries and the configurations are fixed (21.25 and 3384); onl
 
 | # | Contract item (4.1) | Python (Phase 3) | C++ 4D mode (Phase 4, src/KC_speed4d.cpp) |
 |---|---|---|---|
-| 1 | No dynamic rule on initial cells | Py_Mesh4D.py:70-72 (initial cell: w h_L only); :94-95 (should_prune never prunes an open initial cell) | MeshPlanner::heuristic :1022-1026 (initial cell: w x h_L, no Finals scan); should_prune :1056-1057 (closed check first, then `return false` for an initial configuration) |
-| 2 | Dynamic rules only remove blocked or closed endpoints | Py_Mesh4D.py:80-83 (1e9 rule), :100 (prune), :120 (jump count): all "is_free and not in closed" | valid_end :1018 (is_free and not closed), used by the 1e9 rule :1035-1039, should_prune :1062 and the jump count :1100 |
-| 3 | OPEN loses nodes only by pop | search4d_core.py:72-121 (LibcxxHeap: push and pop only), :239-247 (pop_best drops closed duplicates) | std::priority_queue :661 (push and pop only, comparator :652 = upstream NodeCompare); Tree::pop_best :701-710 drops closed duplicates |
-| 4 | No reopening, CLOSED only grows | search4d_core.py:249-250 (close: set.add only; nothing removes) | Tree::close :712-723 (bits OR-ed in at :715; no code clears a bit) |
-| 5 | Goal test at pop, initial cells only, R = 0 | search4d_core.py:280 (test right after pop); Py_Mesh4D.py:158-162; Py_LBA4D.py:30-31; is_goal_heading :207 | astar :788 (test right after pop, before expand); MeshPlanner::is_goal :1080-1084 (non-initial cells are never goals); LatticePlanner::is_goal :871-874; goal_heading :750-753 (same cell, theta = a mod 16, speed only if fixed) |
-| 6 | Corridor g = g of start cell; jump adds full primitive cost | Py_Mesh4D.py:62 (rows with prim -1 cost 0.0), :142 (jump: g + cost32 of the primitive), :154 | table cost 0.0f for prim -1 :1011; jump :1123 (g + float cost of the whole primitive); table rows :1140 |
-| 7 | Same h_L = x d / s_K for LBA* and MeshA* initial cells | search4d_core.py:188 (h_lattice); used by Py_LBA4D.py:90, :162 and Py_Mesh4D.py:72, :166 | h_lattice :742-748 (one function), used by LatticePlanner :866 and :890 and MeshPlanner :1024 and :1036 |
+| 1 | No dynamic rule on initial cells | Py_Mesh4D.py:70-72 (initial cell: w h_L only); :94-95 (should_prune never prunes an open initial cell) | MeshPlanner::heuristic :1098-1102 (initial cell: w x h_L, no Finals scan); should_prune :1142-1144 (closed check first, then `return false` for an initial configuration) |
+| 2 | Dynamic rules only remove blocked or closed endpoints | Py_Mesh4D.py:80-83 (1e9 rule), :100 (prune), :120 (jump count): all "is_free and not in closed" | valid_end :1094 (is_free and not closed), used by the 1e9 rule :1111-1115, the prune scan :1136 (called by should_prune :1146) and the jump count :1159 (jump_scan) |
+| 3 | OPEN loses nodes only by pop | search4d_core.py:72-121 (LibcxxHeap: push and pop only), :239-247 (pop_best drops closed duplicates) | std::priority_queue :671 (push and pop only, comparator :662 = upstream NodeCompare); Tree::pop_best :711-720 drops closed duplicates |
+| 4 | No reopening, CLOSED only grows | search4d_core.py:249-250 (close: set.add only; nothing removes) | Tree::close :729-740 (bits OR-ed in at :732; no code clears a bit) |
+| 5 | Goal test at pop, initial cells only, R = 0 | search4d_core.py:280 (test right after pop); Py_Mesh4D.py:158-162; Py_LBA4D.py:30-31; is_goal_heading :207 | astar :846 (test right after pop, before expand); MeshPlanner::is_goal :1183-1187 (non-initial cells are never goals); LatticePlanner::is_goal :938-941; goal_heading :772-775 (same cell, theta = a mod 16, speed only if fixed) |
+| 6 | Corridor g = g of start cell; jump adds full primitive cost | Py_Mesh4D.py:62 (rows with prim -1 cost 0.0), :142 (jump: g + cost32 of the primitive), :154 | table cost 0.0f for prim -1 :1087; jump :1215 (g + float cost of the whole primitive); table rows :1233 |
+| 7 | Same h_L = x d / s_K for LBA* and MeshA* initial cells | search4d_core.py:188 (h_lattice); used by Py_LBA4D.py:90, :162 and Py_Mesh4D.py:72, :166 | h_lattice :764-770 (one function), used by LatticePlanner :933 and :957 and MeshPlanner :1100 and :1112 |
 
-   (Line numbers are for the Phase 4 files as handed in at the gate; if a later phase edits the file, the Tester
+   (Line numbers updated in the Phase 5 prep (2026-11-07) after the timer, rusage, memout and error-catch edits;
+   the code of every row is unchanged, only moved; the Finals loops of should_prune and of the direct jump are now
+   the functions prune_scan and jump_scan with the same statements. If a later phase edits the file, the Tester
    re-reads them.)
 9. Phase 4 deviations from this design (Student, Phase 4):
    - 2D mode keeps the upstream 1200 x 1200 x 1800 closed bitset (B-001 is still true for 2D). Only the new 4D code
@@ -612,7 +929,11 @@ In Sweep B the geometries and the configurations are fixed (21.25 and 3384); onl
    - LazyLBA* in 4D stores the primitive index in the node for its pop-time check instead of the upstream std::map
      lookup; same primitive, same checked cells, only faster.
    - heuristic_time_s is measured only with --profile-heuristic (wall clock around every heuristic call, 6.3);
-     without the flag it is written as -1. The counter "pruned" of the task list is named pruned_successors (as in
+     without the flag it is written as -1. (Phase 5 prep: also prune_finals_time_s, jump_finals_time_s, the timer
+     overhead and corrected values, 7.8 rule P4. New fields in every stats line: user_time_s, sys_time_s,
+     peak_rss_bytes, context switches, page faults, setup_time_s, load_time_s, mem_estimate_end_bytes. New flag
+     --mem-limit-mb (status memout). Any planner exception other than a reader error now gives status "error",
+     a stats line and exit code 3 instead of an abort.) The counter "pruned" of the task list is named pruned_successors (as in
      the prototype).
    - --out-prefix - writes no result files (batch runs use --stats-out only).
 
@@ -673,3 +994,90 @@ honest C++ measures are the counters: checked_cells (collision work), expansions
 finals_entries_scanned and heuristic_calls_noninitial (Finals work), heuristic_time_s from the separate
 --profile-heuristic run, and C++ runtimes measured as in section 7.
 
+
+## Oral exam notes, Phase 4 (answers to review_5.md questions, in my own words)
+
+Q1. Why std::priority_queue with an f-only comparator gives the same pop order as Python and upstream.
+All three use the same comparator (only f, no second key) and the same heap algorithm: the C++ 4D code and the
+upstream 2D code both use libc++'s std::priority_queue (Apple clang), and the Python LibcxxHeap copies the libc++
+moves (push: sift up; pop: Floyd sift down of the hole to a leaf, then sift up). A heap's pop order is a fixed
+function of the sequence of pushes and pops and of the values compared. Python and C++ push the same nodes in the
+same order with the same float32 f values, so every swap is the same and so is every pop, ties included. With GCC's
+libstdc++ (the paper's build) the heap is also a binary heap, but its sift code chooses between equal children in
+a different way, so nodes with equal f can come out in another order. Then expansions, checked cells,
+generated nodes, peak OPEN and even the path can change. The cost cannot change at h-scale <= 0.99 (every order
+gives the optimal cost, up to float32 rounding of equal-cost paths); at h-scale 1.0 it stays inside the 1.00672 C*
+bound of 4.1.
+
+Q2. Why `#pragma clang fp contract(off)`.
+Without it the compiler may turn `a + b * c` into one fused multiply-add, which rounds once instead of twice, so
+the float32 result can differ in the last bit from Python (which rounds after every operation, DESIGN 13 item 1).
+Example: in LatticePlanner::push_succ, `const float wh = x.w * h;` then `const float nf = ng + wh;` (the same in
+MeshPlanner::push, `g + h` after `x.w * min_h`). If they were fused, f would change in the last bit for some nodes,
+which changes ties in the heap, so the first counter to differ from Python would be expansions (with
+generated_nodes and checked_cells right after it); the cost at h-scale 0.99 would not change. At w = 1 a fused
+`g + 1 * h` gives exactly g + h, so only the w > 1 rows of T7b would show it.
+
+Q3. Tree::pop_best and Tree::close.
+pop_best takes the top of OPEN; if that state is already closed (an older duplicate) it gives the node back to the
+free list and takes the next one; the first node whose state is not closed is returned. close sets the bit of the
+state (never cleared), counts it as initial or non-initial, and if the planner says the node is not needed any more
+it goes back to the free list. MeshA* keeps only initial nodes, because a non-initial node is never a parent:
+mesh_set_parent gives every new node the last INITIAL node on its way (the start cell of the primitive it is in).
+So after a non-initial node is expanded nothing points to it. In LBA* every expanded node can be the parent of later
+nodes, so all are kept. The path of MeshA* is the chain of initial nodes from the goal back to the start; between
+two of them, (a1, di, dj, a2) is looked up in `between`, the map from (start heading, shift, end heading) to the one
+primitive with that key (keys are unique, reader check P3), which gives the primitive IDs.
+
+Q4. Why the same deterministic LBA* run took 600 s of CPU and then 144 s.
+Facts (results/phase4_t7b_long.csv, _retry.csv, results/phase5prep_load_test_summary.txt): the first-pass timeouts
+did 7.0 to 9.4 million expansions in 600 s of CPU (about 12,000 to 16,000 per s); the retry with 4 workers did the
+same searches in 134.6 to 211.2 s; the longest one (Labyrinth 10025, K = 4, 11,569,909 expansions) alone took
+160.7 s (72,005 expansions per s). Two possible causes. (a) The run sat on an efficiency core: with
+`taskpolicy -c background` (which keeps a process on the efficiency cores) the same LBA* run used 5.3 times more CPU
+time and MeshA* 6.6 times more, so part-time on efficiency cores can give 3 to 4 times. (b) Memory pressure: that
+longest run needs 1435 MiB peak RSS alone and has 0 major page faults, so 5 C++ runs need about 7 GB of 36 GB;
+from the C++ runs alone this is unlikely (the 2 Python workers' memory was not measured). How the calibration
+separates them: with 4 workers CPU time grew by about 1.45 times but wall / CPU stayed 1.00 and there were no
+major faults, so the slowdown is a slower core (shared caches, memory bandwidth, clock), not waiting or swapping;
+swapping would show as major faults and wall > CPU. Both are still hypotheses for the Phase 4 run itself (I cannot
+replay it), but (a) has the right size. Meaning for the 60 s limit: a CPU-time limit buys less work under load, so
+timeout rates are only decided in the 1-worker timing pass. Meaning for the ratio: load does not slow the planners
+equally (6.6 against 5.3 on efficiency cores; with 4 workers the MeshA* / LBA* ratio moved by 0.87 at K = 1 and by
+1.16 at K = 4), so parallel timing would bend exactly the RQ2 trend.
+
+Q5. What heuristic_time_s includes and excludes.
+It is the steady_clock time inside MeshPlanner::heuristic() (or the h_lattice call of LBA*): initial calls (h_L
+only) and non-initial calls (the whole Finals loop with its validity checks and counters). It excludes the Finals
+loops of should_prune and of the direct jump (now timed on their own as prune_finals_time_s and
+jump_finals_time_s), the heap, the table rows and the closing. Example (results/phase5prep_heuristic_timer_summary.txt,
+Moscow_0_512 test 4262, MeshA*, K = 4): an empty timer pair adds 13.27 ns to the accumulator and costs 32.36 ns
+in all; heuristic() has 25,856,134 pairs, raw 1.5251 s (59.0 ns per call), corrected 1.5251 - 25,856,134 x 13.27 ns
+= 1.1819 s (45.7 ns per call). The correction is "raw - pairs x empty pair". It is measured in a separate run
+because the timers themselves cost time: the 66 million pairs made that run 10.7% slower (13.51 s against
+12.20 s), so a profiled run is never used as a search time. (In the search a pair costs less than in the tight
+calibration loop: 66 million x 32.36 ns = 2.14 s, more than the 1.31 s the run really lost. That alone would make
+the shares a little too large, but the sampler gives larger shares still (0.28 against 0.16), so the other error
+wins: the empty-pair subtraction seems to remove real work too, because inside the search the timer overlaps with
+the code around it. The corrected timer share is therefore a lower bound, and the sampler share is given next to it.) The `sample` cross-check gives a larger share for the
+same three functions (0.28 against 0.16 of the search on that instance), so the corrected timer is a rough, low
+estimate; the counters are the main RQ2 evidence.
+
+Q6. Same counters, different relative speed at K = 1.
+Counters count operations (pops, pushes, checked cells); time also depends on how each operation is done: memory
+layout, inlining, the size of the closed bitset and cache misses. Under equal load (rule P3) the 4D code is faster
+than upstream for every planner (0.85 of the upstream time for LBA*, 0.70 for MeshA*), and more for MeshA*, which
+does more closed-set lookups per expansion in its Finals scans. So the 4D MeshA* / LBA* ratio at K = 1 is 0.82 of
+the upstream ratio. (The review_5 warning, 4D LBA* 1.3 times slower, came from files timed under different load.)
+For "the speedup grows with K" this means: the K = 1 level depends on the implementation, so the growth must be
+measured inside one code. Comparing 4D at K = 4 with upstream at K = 1 would mix about 1.2 times of implementation
+gain into the K effect. RQ2 therefore compares K inside the 4D code and shows the upstream K = 1 value as context.
+
+Q7. bitset_bytes (332,660,736 for MeshA* on Labyrinth at K = 4 against 6,291,456 for LBA*).
+It is H x W x L / 8 bytes, with L = 3384 configurations for MeshA* and L = 64 headings for LBA*. It measures the
+data structure I chose (a dense bit per (layer, cell), most of it never touched), not the search, so it is not used
+for RQ3 claims; RQ3 uses search_memory_bytes (nodes and closed states), with peak RSS as the check. The allocation
+and zero fill are in the Tree constructor, outside search_time_s (as upstream). Since the Phase 5 prep it is
+measured as setup_time_s (tree and table build) and load_time_s (files). It is a real cost of this MeshA*
+implementation, so the report shows it next to the search time as a configuration cost, and says that a hash set
+would remove most of it.

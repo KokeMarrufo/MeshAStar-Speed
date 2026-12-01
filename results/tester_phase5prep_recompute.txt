@@ -1,0 +1,39 @@
+Tester recomputation from raw CSVs (tests/tester_phase5prep_recompute.py)
+
+== Calibration (rule P1): rows 1920
+planner runs 320; reps per (run, cond) [3]
+runs solved in all 6: 293 (not: 27)
+  lazylba    n = 69  B/A median 1.4275
+  lba        n = 70  B/A median 1.4515
+  lba_strong n = 71  B/A median 1.4490
+  mesh       n = 75  B/A median 1.4525
+  wall/CPU cond A median 1.0000 max 1.0479
+  wall/CPU cond B median 1.0001 max 1.1382
+  MeshA*/lba        n = 69 median r_B/r_A 0.9431, 95% CI 0.8825 to 1.0523; K=1 n=37 0.8675; K=4 n=32 1.1555; rule fires True
+  MeshA*/lba_strong n = 70 median r_B/r_A 0.9359, 95% CI 0.9002 to 1.0625; K=1 n=37 0.8523; K=4 n=33 1.1669; rule fires True
+  MeshA*/lazylba    n = 67 median r_B/r_A 0.9447, 95% CI 0.8783 to 1.0799; K=1 n=37 0.8462; K=4 n=30 1.1744; rule fires True
+  max peak RSS in calibration 1753.6 MiB
+
+== K = 1 anchor (rule P3): rows 1476
+new rows equal to ALL ref rows (expansions, checked cells): 738 of 738; equal to Phase 0 raw files: 738 of 738
+  LazyLBA*  n = 46 new/ref median 0.8199
+  LBA*      n = 44 new/ref median 0.8493
+  MeshA*    n = 41 new/ref median 0.7017
+  q MeshA*/LBA*: n = 41 median 0.8236 95% CI 0.8129 to 0.8344
+  q MeshA*/LBA* (also new medians >= 20 ms): n = 40 median 0.8250
+
+== Pilot (rules P5, P6): rows 1920, statuses {'solved': 1920}
+distinct (map, test, K, w, planner): 1920; instances per map {'AR0304SR': 10, 'Labyrinth': 10, 'Moscow_0_512': 10, 'ht_0_hightown': 10}
+cells 192; > 10% est timeouts at 60 s: 6 [('Labyrinth', '3', '1.0', 'lazylba'), ('Labyrinth', '3', '1.0', 'lba'), ('Labyrinth', '3', '1.0', 'lba_strong'), ('Labyrinth', '4', '1.0', 'lazylba'), ('Labyrinth', '4', '1.0', 'lba'), ('Labyrinth', '4', '1.0', 'lba_strong')]
+  > 10% at 180 s: 0; (raw 4-worker times > 60 s: 9 cells)
+    ('Labyrinth', '3', '1.0', 'lazylba') rate60 0.20 max est 103.9 s
+    ('Labyrinth', '3', '1.0', 'lba') rate60 0.20 max est 80.7 s
+    ('Labyrinth', '3', '1.0', 'lba_strong') rate60 0.20 max est 76.0 s
+    ('Labyrinth', '4', '1.0', 'lazylba') rate60 0.50 max est 151.6 s
+    ('Labyrinth', '4', '1.0', 'lba') rate60 0.30 max est 117.8 s
+    ('Labyrinth', '4', '1.0', 'lba_strong') rate60 0.30 max est 111.3 s
+max 4-worker CPU 216.4 s, max est 1-worker 151.6 s
+max peak RSS 1753.7 MiB; x4 = 6.85 GiB
+limit  60 s: counter N=100/map 6.24 h (N=200 12.47 h); timing n=13 3 reps all 25.62 h; 3 reps no lazy 16.64 h + lazy 1 rep 3.00 h = 19.63 h; TOTAL option A 25.87 h; option B (2 reps) 20.32 h
+limit 180 s: counter N=100/map 6.41 h (N=200 12.81 h); timing n=13 3 reps all 27.72 h; 3 reps no lazy 17.64 h + lazy 1 rep 3.36 h = 21.00 h; TOTAL option A 27.40 h; option B (2 reps) 21.52 h
+counter pass share of w = 1 runs: 0.672 (an extra h-scale 0.99 run at w = 1 adds about 4.2 h at N = 100)

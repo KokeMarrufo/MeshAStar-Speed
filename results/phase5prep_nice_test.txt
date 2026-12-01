@@ -1,0 +1,18 @@
+Phase 5 prep: does nice change counters or push runs to efficiency cores? (2026-11-09, laptop in use by the user)
+instance AR0304SR 402 292 0 1 -> 93 333 15 0, K = 4, w = 1, h-scale 1.0; order normal, nice -n 19, normal, ...; one process at a time
+rep 1 lba   normal  load1 3.31  CPU 3.346 s  wall/CPU 1.001  expansions 472975 checked 226240097 generated 12306457 cost 260.308197 invol_cs 453
+rep 1 lba   nice19  load1 3.31  CPU 3.651 s  wall/CPU 1.007  expansions 472975 checked 226240097 generated 12306457 cost 260.308197 invol_cs 722
+rep 1 mesh  normal  load1 3.28  CPU 0.973 s  wall/CPU 1.002  expansions 2830938 checked 5859085 generated 3539319 cost 260.308167 invol_cs 301
+rep 1 mesh  nice19  load1 3.28  CPU 0.889 s  wall/CPU 1.003  expansions 2830938 checked 5859085 generated 3539319 cost 260.308167 invol_cs 129
+rep 2 lba   normal  load1 3.42  CPU 3.656 s  wall/CPU 1.000  expansions 472975 checked 226240097 generated 12306457 cost 260.308197 invol_cs 241
+rep 2 lba   nice19  load1 3.42  CPU 3.654 s  wall/CPU 1.005  expansions 472975 checked 226240097 generated 12306457 cost 260.308197 invol_cs 341
+rep 2 mesh  normal  load1 3.47  CPU 0.912 s  wall/CPU 1.000  expansions 2830938 checked 5859085 generated 3539319 cost 260.308167 invol_cs 60
+rep 2 mesh  nice19  load1 3.47  CPU 0.969 s  wall/CPU 1.001  expansions 2830938 checked 5859085 generated 3539319 cost 260.308167 invol_cs 117
+rep 3 lba   normal  load1 3.27  CPU 3.645 s  wall/CPU 1.000  expansions 472975 checked 226240097 generated 12306457 cost 260.308197 invol_cs 243
+rep 3 lba   nice19  load1 3.27  CPU 3.652 s  wall/CPU 1.009  expansions 472975 checked 226240097 generated 12306457 cost 260.308197 invol_cs 622
+rep 3 mesh  normal  load1 3.09  CPU 0.938 s  wall/CPU 1.001  expansions 2830938 checked 5859085 generated 3539319 cost 260.308167 invol_cs 81
+rep 3 mesh  nice19  load1 3.09  CPU 0.968 s  wall/CPU 1.000  expansions 2830938 checked 5859085 generated 3539319 cost 260.308167 invol_cs 71
+summary: counters (expansions, checked cells, generated nodes) and cost are identical in all 12 runs. CPU time with nice -n 19:
+LBA* 3.651 / 3.654 / 3.652 s against 3.346 / 3.656 / 3.645 s normal; MeshA* 0.889 / 0.969 / 0.968 s against 0.973 / 0.912 / 0.938 s.
+No 5 to 6 times slowdown as with `taskpolicy -c background` (results/phase5prep_load_test_summary.txt), so nice does not
+put the run on the efficiency cores here; it only lowers the priority (more involuntary context switches, wall / CPU up to 1.009).

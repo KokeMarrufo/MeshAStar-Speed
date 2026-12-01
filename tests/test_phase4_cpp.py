@@ -41,7 +41,7 @@ ROOT = L.ROOT
 BIN = os.path.join(ROOT, "mesh_astar")
 DATA = os.path.join(ROOT, "data")
 SLOW = os.environ.get("SLOW_TESTS") == "1"
-POOL = ThreadPoolExecutor(4)  # at most 4 C++ processes at once
+POOL = ThreadPoolExecutor(int(os.environ.get("TEST_WORKERS", "4")))  # at most 4 C++ processes at once; TEST_WORKERS=2 when the laptop is in use
 TMP = None
 
 

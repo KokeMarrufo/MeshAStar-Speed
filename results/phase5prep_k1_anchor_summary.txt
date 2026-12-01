@@ -1,0 +1,17 @@
+Phase 5 prep, K = 1 anchor (review_5 change 2, DESIGN.md 7.8 rule P3)
+command: caffeinate -i /usr/bin/python3 scripts/phase5prep.py --part anchor
+data: results/phase5prep_k1_anchor.csv. new = ./mesh_astar --speeds 1 (base files, one planner per process); ref = upstream 2D binary from git commit 12574ff (3 planners in one process)
+one process at a time, alternating new / ref, 3 repeats; per (pair, binary, planner) the median of 3 CPU times
+
+pairs with all 3 + 3 runs: 82; new rows with the same expansions and checked cells as ref: 738 of 738
+
+Per planner, median over pairs (ref median >= 20 ms) of new / ref:
+  LazyLBA*  n = 46  new / ref median 0.8199 (IQR 0.7931 to 0.8777, min 0.7798, max 0.9794), bootstrap 95% CI 0.7976 to 0.8345; ref noise (max - min) / median: median 0.0135
+  LBA*      n = 44  new / ref median 0.8493 (IQR 0.8366 to 0.8699, min 0.7950, max 0.9487), bootstrap 95% CI 0.8426 to 0.8597; ref noise (max - min) / median: median 0.0229
+  MeshA*    n = 41  new / ref median 0.7017 (IQR 0.6948 to 0.7153, min 0.6655, max 0.7281), bootstrap 95% CI 0.6978 to 0.7057; ref noise (max - min) / median: median 0.0214
+
+q = (MeshA* / LBA* in new) / (same in ref): n = 41, median 0.8236 (IQR 0.8059 to 0.8426, min 0.7419, max 0.8838), bootstrap 95% CI 0.8129 to 0.8344 -> anchors DIFFER (rule P3)
+q = (MeshA* / LazyLBA* in new) / (same in ref): n = 41, median 0.8461 (IQR 0.8023 to 0.8798, min 0.6999, max 0.9253), bootstrap 95% CI 0.8168 to 0.8697 -> anchors DIFFER (rule P3)
+
+new LBA*    system time / search time over runs >= 20 ms: median 0.0084, max 0.0204
+new MeshA*  system time / search time over runs >= 20 ms: median 0.0066, max 0.0111

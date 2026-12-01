@@ -1,0 +1,51 @@
+Phase 5 prep, heuristic and Finals timers (review_5 change 3, DESIGN.md 7.8 rule P4)
+command: S4D_PROF_BIN=<profiling build> caffeinate -i /usr/bin/python3 scripts/phase5prep.py --part hcheck ...
+data: results/phase5prep_heuristic_timer.csv, sample files results/phase5prep_sample_<case>.txt
+normal = ./mesh_astar (Phase 5 prep build); noinline = same sources with -DS4D_PROFILE_NOINLINE -g (scratch build)
+one clock: steady_clock for the timers and for wall_time_s; shares = corrected time / wall_time_corr_s
+
+case Moscow_0_512_t4262 (Moscow_0_512, MeshA*, K = 4, w = 1, h-scale 1.0):
+  normal, plain: search CPU 12.1964 12.1659 12.2154 s, median 12.1964
+  normal   profiled: search CPU 13.5073 s, wall 13.5099 s, wall minus timer cost 11.3730 s; empty pair 13.27 ns, pair cost 32.36 ns
+      heuristic()        pairs   25856134  raw 1.5251 s  corrected 1.1819 s  share of wall_time_corr 0.1039
+      prune Finals loop  pairs   22386704  raw 0.4633 s  corrected 0.1661 s  share of wall_time_corr 0.0146
+      jump Finals loop   pairs   17797132  raw 0.6907 s  corrected 0.4544 s  share of wall_time_corr 0.0400
+      all three          corrected 1.8024 s, share 0.1585
+  noinline profiled: search CPU 13.8501 s, wall 13.8568 s, wall minus timer cost 11.8645 s; empty pair 12.36 ns, pair cost 30.17 ns
+      heuristic()        pairs   25856134  raw 1.6594 s  corrected 1.3399 s  share of wall_time_corr 0.1129
+      prune Finals loop  pairs   22386704  raw 0.4723 s  corrected 0.1957 s  share of wall_time_corr 0.0165
+      jump Finals loop   pairs   17797132  raw 0.7602 s  corrected 0.5403 s  share of wall_time_corr 0.0455
+      all three          corrected 2.0760 s, share 0.1750
+  noinline, plain: search CPU 12.4470 s (normal plain median 12.1964 s)
+  noinline, sampled (`sample`, 1 ms, started after loading): 9626 samples; self samples share: heuristic 0.1487, prune_scan 0.0488, jump_scan 0.0780, all three 0.2755; pop_best 0.6473
+
+case ar_review5 (AR0304SR, MeshA*, K = 4, w = 1, h-scale 1.0):
+  normal, plain: search CPU 0.8463 0.8397 0.8438 s, median 0.8438
+  normal   profiled: search CPU 0.9921 s, wall 0.9921 s, wall minus timer cost 0.7034 s; empty pair 13.26 ns, pair cost 32.33 ns
+      heuristic()        pairs    3539319  raw 0.1919 s  corrected 0.1450 s  share of wall_time_corr 0.2061
+      prune Finals loop  pairs    3031809  raw 0.0688 s  corrected 0.0286 s  share of wall_time_corr 0.0406
+      jump Finals loop   pairs    2357963  raw 0.1081 s  corrected 0.0768 s  share of wall_time_corr 0.1092
+      all three          corrected 0.2504 s, share 0.3559
+  noinline profiled: search CPU 1.0179 s, wall 1.0180 s, wall minus timer cost 0.7289 s; empty pair 13.27 ns, pair cost 32.38 ns
+      heuristic()        pairs    3539319  raw 0.2050 s  corrected 0.1581 s  share of wall_time_corr 0.2169
+      prune Finals loop  pairs    3031809  raw 0.0685 s  corrected 0.0283 s  share of wall_time_corr 0.0388
+      jump Finals loop   pairs    2357963  raw 0.1153 s  corrected 0.0840 s  share of wall_time_corr 0.1153
+      all three          corrected 0.2704 s, share 0.3710
+  noinline, plain: search CPU 0.8899 s (normal plain median 0.8438 s)
+  noinline, sampled (`sample`, 1 ms, started after loading): 524 samples; self samples share: heuristic 0.2385, prune_scan 0.0840, jump_scan 0.1202, all three 0.4427; pop_best 0.4122
+
+case ht_0_hightown_t3556 (ht_0_hightown, MeshA*, K = 4, w = 1, h-scale 1.0):
+  normal, plain: search CPU 2.6854 2.6554 2.6344 s, median 2.6554
+  normal   profiled: search CPU 2.9796 s, wall 2.9796 s, wall minus timer cost 2.3072 s; empty pair 12.35 ns, pair cost 30.15 ns
+      heuristic()        pairs    8514833  raw 0.5875 s  corrected 0.4823 s  share of wall_time_corr 0.2090
+      prune Finals loop  pairs    7654485  raw 0.1766 s  corrected 0.0820 s  share of wall_time_corr 0.0356
+      jump Finals loop   pairs    6131461  raw 0.2740 s  corrected 0.1983 s  share of wall_time_corr 0.0860
+      all three          corrected 0.7627 s, share 0.3305
+  noinline profiled: search CPU 3.0864 s, wall 3.0870 s, wall minus timer cost 2.3653 s; empty pair 13.27 ns, pair cost 32.36 ns
+      heuristic()        pairs    8514833  raw 0.6095 s  corrected 0.4965 s  share of wall_time_corr 0.2099
+      prune Finals loop  pairs    7654485  raw 0.1780 s  corrected 0.0764 s  share of wall_time_corr 0.0323
+      jump Finals loop   pairs    6131461  raw 0.2961 s  corrected 0.2147 s  share of wall_time_corr 0.0908
+      all three          corrected 0.7877 s, share 0.3330
+  noinline, plain: search CPU 2.6890 s (normal plain median 2.6554 s)
+  noinline, sampled (`sample`, 1 ms, started after loading): 2005 samples; self samples share: heuristic 0.2469, prune_scan 0.0773, jump_scan 0.0903, all three 0.4145; pop_best 0.4883
+

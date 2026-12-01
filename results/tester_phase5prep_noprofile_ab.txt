@@ -1,0 +1,6 @@
+Tester A/B: Phase 4 binary (git HEAD 252f9de, scratch build) vs Phase 5 prep binary, no --profile-heuristic,
+one process at a time, order alternating per repeat, 5 repeats, caffeinate -s -i, nothing else of mine running
+AR0304SR K=4 lba   old median 3.1661 s, new median 3.1485 s, new/old 0.9944; counters identical in all 10 runs: True; old spread 0.013 new spread 0.015
+AR0304SR K=4 mesh  old median 0.8374 s, new median 0.8418 s, new/old 1.0053; counters identical in all 10 runs: True; old spread 0.030 new spread 0.027
+AR0304SR K=2 lba   old median 1.0917 s, new median 1.0868 s, new/old 0.9955; counters identical in all 10 runs: True; old spread 0.013 new spread 0.034
+AR0304SR K=2 mesh  old median 0.4120 s, new median 0.4171 s, new/old 1.0124; counters identical in all 10 runs: True; old spread 0.015 new spread 0.027

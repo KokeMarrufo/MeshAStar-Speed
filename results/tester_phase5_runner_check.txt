@@ -1,0 +1,32 @@
+Tester check of the Phase 5 runner (scripts/phase5_run.py), 2026-11-09. No Phase 5 run was made; all runner tests used a
+scratch directory (module globals patched; the runner has no output-dir option, B-017) and tiny AR0304SR jobs.
+Dry-run counts: D1 3072, D2 1536, D3 960, D4 960, D5 240, N1 9216, N2 256 (= DESIGN 7.9; also recounted by hand).
+Samples: counter 12 per stratum = prefix of phase5_stratum_draw (seed 8700:<map>:<stratum>); timing = first 8; D1 + N1 =
+  counter sample, disjoint; pilot and calibration instances lie inside the timing sample (nested by design).
+Day pass: 2 workers, nice 10 in every row; SIGKILL mid-run then resume: 146 of 146 rows, 0 duplicate keys; STOP file and
+  --max-hours stop at a task boundary; day timeouts (cap patched to 0.003 s) -> 87 N0 reruns alone at night, all solved,
+  not rerun a second time.
+Night pass: repeats interleaved (rep 1 of the 3 planners, then rep 2); option C third repeat: 0 mismatches with the 5% rule;
+  N2 profiled rows carry the profile fields; load guard correct with a fake load (3.0, 2.0, 0.4 -> 2 retries; always 9 ->
+  load_flag 1).
+Bugs: B-015 High (the 1.5 load threshold is not reachable with back-to-back runs on this Mac: logged load averages at part
+  starts after 1-worker runs 1.37 to 1.99; the rerun and 30 s sleep cost is outside the 8.69 h night estimate),
+  B-016 Medium (third repeat lost on resume after a stop between repeat 2 and 3), B-017 Low (no output dir; `kill` leaves
+  an orphan mesh_astar; N0 cap wording).
+Budget (my own recomputation from phase5prep_pilot.csv and the calibration factors): D1 2.05, D2 1.48, D3 1.09, D4 0.72,
+  D5 0.41 (day 5.75 h); N1 7.78 (one repeat 3.62 h x (2 + 44/292)), N2 0.41, reserve 0.50 (night 8.69 h); total 14.44 h.
+  Without B-015 fixed: if 1 in 4 N1 runs fails the guard once, about +4 h of reruns and +22 h of sleeps.
+Runbook: commands work at smoke level (--pass status, --help, --dry-run; caffeinate present).
+Tests: tests/test_phase5_runner.py (8 tests, about 16 s, 1 expected failure = B-016).
+
+Recheck after the B-015 to B-017 fixes (2026-11-09). No day pass was running (ps); my runs: 1 worker, nice 10, --out-dir in
+a scratch folder; nothing written to results/phase5_*.
+Day pass code path unchanged (day_pass and fn identical; run_one uses Popen now, same row fields); FIELDS and KEY unchanged.
+Guard: own processes excluded (3.1 s LBA* child: 0.32 other cores; 1.0 s MeshA*: 0.44, user working); a foreign busy loop
+  seen (1.42 cores); unit tests for rerun / flag / waits / budget and other_cores; ps snapshot 0.014 s here.
+--out-dir from the command line: 72 rows in the scratch folder, resume dry-run counts right (D2, D3, D4 24 each).
+SIGTERM to the runner: its mesh_astar child stopped, no runner or child left, no row for the stopped run.
+B-016: third repeat now run on resume (test passes without expectedFailure).
+Budget: N4 guard = 10166 runs (9216 + 0.1507 x 4608 + 256) x 0.016 s = 0.045 h + 2 x 540 s = 0.30 h -> 0.35 h;
+  night 7.78 + 0.41 + 0.50 + 0.35 = 9.03 h (9.04 unrounded); total 14.78 h. Recomputed: equal.
+Stale text: DESIGN 7.9 "Machine use" bullet still says "load-average guard (start above 1.5: run again)".

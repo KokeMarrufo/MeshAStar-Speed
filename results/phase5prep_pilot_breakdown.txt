@@ -1,0 +1,18 @@
+Phase 5 prep, pilot projection broken down (scripts/phase5prep.py data, same rules as results/phase5prep_pilot_summary.txt)
+one timing repeat at 1 worker, limit 180 s, n = 1 instance per stratum (multiply by n x repeats); counter pass per N = 4 (1 per stratum)
+by map      AR0304SR 185 s (7.2%), Labyrinth 1917 s (74.9%), Moscow_0_512 296 s (11.6%), ht_0_hightown 161 s (6.3%)
+by K        1 86 s (3.4%), 2 437 s (17.1%), 3 830 s (32.4%), 4 1205 s (47.1%)
+by w        1.0 1701 s (66.5%), 2.0 456 s (17.8%), 5.0 402 s (15.7%)
+by planner  lazylba 931 s (36.4%), lba 735 s (28.7%), lba_strong 693 s (27.1%), mesh 200 s (7.8%)
+by stratum  1 69 s (2.7%), 2 233 s (9.1%), 3 916 s (35.8%), 4 1341 s (52.4%)
+total for one instance per (map, stratum), all K, w, planners, one repeat: 2559 s
+without LazyLBA*: 1628 s (63.6%); w = 1 only: 1701 s (66.5%)
+  timing pass, n = 13 per stratum, 1 repeat(s): all planners 9.2 h, without LazyLBA* 5.9 h
+  timing pass, n = 13 per stratum, 2 repeat(s): all planners 18.5 h, without LazyLBA* 11.8 h
+  timing pass, n = 13 per stratum, 3 repeat(s): all planners 27.7 h, without LazyLBA* 17.6 h
+  timing pass, n = 25 per stratum, 1 repeat(s): all planners 17.8 h, without LazyLBA* 11.3 h
+  timing pass, n = 25 per stratum, 2 repeat(s): all planners 35.5 h, without LazyLBA* 22.6 h
+  timing pass, n = 25 per stratum, 3 repeat(s): all planners 53.3 h, without LazyLBA* 33.9 h
+  timing pass, n = 50 per stratum, 1 repeat(s): all planners 35.5 h, without LazyLBA* 22.6 h
+  timing pass, n = 50 per stratum, 2 repeat(s): all planners 71.1 h, without LazyLBA* 45.2 h
+  timing pass, n = 50 per stratum, 3 repeat(s): all planners 106.6 h, without LazyLBA* 67.8 h

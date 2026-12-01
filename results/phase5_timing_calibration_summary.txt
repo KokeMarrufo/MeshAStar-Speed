@@ -1,0 +1,47 @@
+Phase 5 prep, timing calibration (review_5 change 1, DESIGN.md 7.8 rule P1)
+command: caffeinate -i /usr/bin/python3 scripts/phase5prep.py --part calib (limit 30 s CPU per run)
+data: results/phase5_timing_calibration.csv; A = 1 worker, B = 4 workers, 3 repeats each, order A B A B A B
+per planner run: median of its 3 CPU times (search_time_s); ratios only for runs solved in all 6 and A median >= 20 ms
+
+planner runs (instance, K, planner): 320; rows: 1920 (expected 1920)
+planner runs not solved in all 6 repetitions (timeout at 30 s or other): 27
+
+Per planner, median over runs of (median B / median A), runs with A median >= 20 ms:
+  LazyLBA*    n = 69  B / A median 1.4275 (IQR 1.3544 to 1.5838, min 1.0596, max 1.7777); wall / CPU median A 1.0000, B 1.0001; max wall / CPU A 1.0014, B 1.0034
+  LBA*        n = 70  B / A median 1.4515 (IQR 1.3665 to 1.5758, min 1.1525, max 1.7698); wall / CPU median A 1.0000, B 1.0001; max wall / CPU A 1.0038, B 1.0064
+  LBA*-strong n = 71  B / A median 1.4490 (IQR 1.3681 to 1.5819, min 1.1590, max 1.7670); wall / CPU median A 1.0000, B 1.0001; max wall / CPU A 1.0010, B 1.0058
+  MeshA*      n = 75  B / A median 1.4525 (IQR 1.2418 to 1.6537, min 1.0765, max 1.8408); wall / CPU median A 1.0000, B 1.0001; max wall / CPU A 1.0007, B 1.0095
+
+Per planner, all runs (also < 20 ms): run-to-run spread in A, (max - min) / median of the 3 repeats:
+  LazyLBA*    < 20 ms  n =  1  median spread 0.0362, max 0.0362
+  LazyLBA*    >= 20 ms n = 69  median spread 0.0155, max 1.0831
+  LBA*        < 20 ms  n =  2  median spread 0.0234, max 0.0432
+  LBA*        >= 20 ms n = 70  median spread 0.0121, max 0.1151
+  LBA*-strong < 20 ms  n =  2  median spread 0.0151, max 0.0232
+  LBA*-strong >= 20 ms n = 71  median spread 0.0167, max 0.1310
+  MeshA*      < 20 ms  n =  3  median spread 0.0216, max 0.0550
+  MeshA*      >= 20 ms n = 75  median spread 0.0128, max 0.1372
+
+Per (instance, K): r = t_MeshA* / t_baseline in A and in B; median over instances of r_B / r_A:
+  MeshA* / LBA*        n = 69  median r_B / r_A 0.9431 (IQR 0.8321 to 1.1781, min 0.6517, max 1.3198), bootstrap 95% CI 0.8825 to 1.0523
+      K = 1: n = 37  median 0.8675
+      K = 4: n = 32  median 1.1555
+  MeshA* / LBA*-strong n = 70  median r_B / r_A 0.9359 (IQR 0.8146 to 1.1916, min 0.6778, max 1.3062), bootstrap 95% CI 0.8945 to 1.0625
+      K = 1: n = 37  median 0.8523
+      K = 4: n = 33  median 1.1669
+  MeshA* / LazyLBA*    n = 67  median r_B / r_A 0.9447 (IQR 0.8163 to 1.2055, min 0.6556, max 1.3539), bootstrap 95% CI 0.8783 to 1.0799
+      K = 1: n = 37  median 0.8462
+      K = 4: n = 30  median 1.1744
+
+Peak RSS (max over the 3 repeats), per planner and K, max over instances (MiB):
+  LazyLBA*    K = 1  A max 250.6, median 70.5; B max 250.6
+  LazyLBA*    K = 4  A max 1753.6, median 476.3; B max 1753.6
+  LBA*        K = 1  A max 243.7, median 65.9; B max 243.8
+  LBA*        K = 4  A max 1673.2, median 455.5; B max 1673.2
+  LBA*-strong K = 1  A max 243.7, median 65.9; B max 243.8
+  LBA*-strong K = 4  A max 1673.2, median 458.2; B max 1673.1
+  MeshA*      K = 1  A max 294.2, median 60.9; B max 294.2
+  MeshA*      K = 4  A max 821.1, median 252.0; B max 821.1
+
+Rule P1 (fixed before the run): the timing pass uses 1 worker if the median r_B / r_A of MeshA* / LBA* or MeshA* / LBA*-strong is outside [0.97, 1.03].
+  MeshA* / LBA* 0.9431, MeshA* / LBA*-strong 0.9359 -> rule FIRES: timing pass with 1 worker

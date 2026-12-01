@@ -1,0 +1,11 @@
+Phase 5 prep, load test of the two hypotheses for the 8 Phase 4 timeouts (DESIGN.md 7.8, STATUS Phase 5 prep)
+command: caffeinate -i /usr/bin/python3 scripts/phase5prep.py --part load; data: results/phase5prep_load_test.csv
+background_qos = `taskpolicy -c background` (macOS runs such a process on the efficiency cores)
+
+ar_lba_k4   AR0304SR lba         alone           status solved  CPU    3.857 s  wall    3.857 s  wall/CPU 1.000  expansions    538579  expansions per CPU s   139627  peak RSS   470.0 MiB  invol cs 2  major faults 0
+ar_lba_k4   AR0304SR lba         background_qos  status solved  CPU   20.537 s  wall   40.775 s  wall/CPU 1.985  expansions    538579  expansions per CPU s    26225  peak RSS   469.9 MiB  invol cs 4428  major faults 0
+ar_lba_k4   AR0304SR lba         alone_again     status solved  CPU    3.837 s  wall    3.837 s  wall/CPU 1.000  expansions    538579  expansions per CPU s   140375  peak RSS   470.1 MiB  invol cs 0  major faults 0
+ar_mesh_k4  AR0304SR mesh        alone           status solved  CPU    0.982 s  wall    0.982 s  wall/CPU 1.000  expansions   3193859  expansions per CPU s  3253502  peak RSS   213.0 MiB  invol cs 0  major faults 0
+ar_mesh_k4  AR0304SR mesh        background_qos  status solved  CPU    6.509 s  wall    6.543 s  wall/CPU 1.005  expansions   3193859  expansions per CPU s   490720  peak RSS   212.8 MiB  invol cs 825  major faults 0
+ar_mesh_k4  AR0304SR mesh        alone_again     status solved  CPU    0.977 s  wall    0.977 s  wall/CPU 1.000  expansions   3193859  expansions per CPU s  3269834  peak RSS   213.0 MiB  invol cs 0  major faults 0
+long_retry  Labyrinth lba         alone           status solved  CPU  160.681 s  wall 2871.205 s  wall/CPU 17.869  expansions  11569909  expansions per CPU s    72005  peak RSS  1435.2 MiB  invol cs 9421  major faults 0

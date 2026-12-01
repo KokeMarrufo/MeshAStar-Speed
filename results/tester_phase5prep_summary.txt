@@ -1,0 +1,21 @@
+Tester, Phase 5 prep check (2026-11-08), including the review_5b follow-up
+Build: make clean && make mesh_astar OPT1="-O3 -flto -Wno-unused-function": exit 0, 0 warnings (results/tester_phase5prep_build.log)
+Upstream diff vs 12574ff: only Makefile, src/KC_testing.cpp, new include/KC_speed4d.hpp, src/KC_speed4d.cpp; 2D search files untouched.
+KC_testing.cpp since Phase 4: only the --mem-limit-mb option and help text.
+T1/T2 (tests/tester_phase4_2d.py, new binary): 2d 82/82, k1a 82/82, k1b 82/82 (results/tester_phase5prep_2d_summary.txt;
+  the 957 s max wall time is a Mac sleep during the run, measured with time.time; correctness unaffected).
+Oracle (tests/run_phase4_oracle.py cpp part, new binary, against my Phase 4 Dijkstra): 1920/1920 rows at w = 1, x = 0.99,
+  largest relative difference 2.88e-07; 1536/1536 bound rows; 3456/3456 paths valid (results/tester_phase5prep_oracle_summary.txt).
+Proof contract (DESIGN 13 item 8): all cited C++ lines re-read; correct; row 6 ":1233 table rows" is the push, the 0-cost add is 1232 (1 line off).
+No-profile path (results/tester_phase5prep_noprofile_ab.txt): new / Phase 4 binary 0.9944 to 1.0124 on 4 runs, 5 alternating repeats,
+  counters identical in all runs.
+--profile-heuristic: every counter identical with and without it (AR0304SR K = 4, all four planners); timer pairs = heuristic calls.
+Recomputed from raw CSVs (results/tester_phase5prep_recompute.txt): every key number matches (B / A 1.4275 / 1.4515 / 1.4490 / 1.4525;
+  MeshA* / LBA* r_B / r_A 0.9431, CI 0.8825 to 1.0523; K = 1 0.8675, K = 4 1.1555; anchor q 0.8236, CI 0.8129 to 0.8344, counters 738/738
+  also equal to the Phase 0 raw files; pilot 6 cells > 10% at 60 s, 0 at 180 s; peak RSS 1753.7 MiB; 27.40 h; budget C 28.40, A 33.80,
+  B 27.92 h; third-repeat rate 44 / 292).
+Calibration factor depends on run length: lattice runs >= 5 s alone have median 1.3589 (n = 48) against 1.45 overall, so estimated
+  1-worker times of the long Labyrinth lattice runs are about 7% low; largest estimate about 159 s, still below 180 s.
+Pre-registration: P1 to P5 written 20:33 local, before the calibration (20:43:48), text unchanged since. P6 written 22:16:14,
+  after reps 1 and 2 and 70 of 80 runs of rep 3 A: post-hoc (B-013).
+New bugs: B-013 Low, B-014 Low. Suite: see the Gate log line.
